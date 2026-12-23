@@ -1,0 +1,47 @@
+// configurable_bgr Spectre noise bench
+simulator lang=spectre
+global 0
+ahdl_include "../../veriloga/configurable_bgr.va"
+opts options temp=27 tnom=27
+Vdd (vdd 0) vsource dc=3.3
+Ven (en 0) vsource dc=3.3
+Vpor (por 0) vsource dc=0
+I_bgr (vref vdd 0 en por) configurable_bgr
++ T0_C=27
++ VG0_V=1.185
++ VBE0_V=0.65
++ ETA=3.5
++ ALPHA=1
++ N_AREA_RATIO=8
++ PTAT_GAIN_MULT=1
++ R2_OVER_R1=11.1325925778
++ R1_TC_PPM_PER_K=20
++ R2_TC_PPM_PER_K=25
++ R3_TC_PPM_PER_K=25
++ VOS_V=0.0001
++ OUT_SCALE=1
++ TRIM_BITS=7
++ TRIM_CODE=64
++ TRIM_LSB_FRAC=0.000787401574803
++ TRIM_BOW_FRAC=0
++ VDD_NOM_V=3.3
++ V_HEADROOM_V=0.35
++ V_DROPOUT_SMOOTH_V=0.02
++ LINE_REG_V_PER_V=0.001
++ PSRR_DC_DB=60
++ LINE_POLE_HZ=100000
++ PSRR_ZERO_HZ=1000
++ PSRR_ORDER=1
++ R_OUT_OHM=10
++ IQ_A=3e-05
++ IQ_TC_A_PER_C=0
++ IQ_OFF_A=5e-11
++ TAU_START_S=5e-05
++ V_INIT_V=0
++ EN_WHITE_V_PER_SQRT_HZ=2.5e-08
++ EN_FLICKER_1HZ_V_PER_SQRT_HZ=2e-07
++ EN_FLICKER_EF=1
++ EN_LP_POLE_HZ=0
++ ENABLE_NOISE=1.0
+Rload (vref 0) resistor r=1e12
+noise1 (vref 0) noise start=1 stop=10000000 dec=10

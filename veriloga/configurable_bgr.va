@@ -1,0 +1,600 @@
+// Physics-based on-chip Bandgap Reference (BGR) — unified behavioral macromodel (v0.2.0).
+//
+// Primary module (5-pin): configurable_bgr(vref, vdd, vss, en, por)
+//   - en  : active-high enable (active when V(en, vss) > 0.5 V)
+//   - por : active-high power-on reset (active when V(por, vss) < 0.5 V)
+//
+// Core DC physics (Tsividis VBE(T) curvature + Kuijk/Banba/Brokaw PTAT mult + 7-bit R3out trim):
+//   VBE(T)   = VG0_V - (VG0_V - VBE0_V)*(T/T0) - (ETA - ALPHA)*(k/q)*T*ln(T/T0)
+//   M_eff(T) = PTAT_GAIN_MULT * R2_OVER_R1 * (1 + R2_TC*(T - T0)) / (1 + R1_TC*(T - T0))
+//              (PTAT_GAIN_MULT = 1 for Kuijk/Banba, 2 for Brokaw 2-BJT tail summation)
+//   Vcore(T) = VBE(T) + M_eff(T)*(k/q)*T*ln(N_AREA_RATIO) + (1 + M_eff(T))*VOS_V
+//   Kout(T)  = OUT_SCALE * (1 + R3_TC*(T - T0)) / (1 + R2_TC*(T - T0))
+//   Ktrim(c) = 1 + (c - 2^(B-1))*TRIM_LSB_FRAC + TRIM_BOW_FRAC*((c - 2^(B-1))/2^(B-1))^2
+//   Vbgr(T)  = Kout(T) * Ktrim(c) * Vcore(T)
+//   Vdc      = Vbgr(T) + LINE_REG_V_PER_V * (Vdd - VDD_NOM_V)
+//
+// Smooth dropout (C-infinity softmin/softmax, overflow-safe):
+//   Vceil    = smax(Vdd - V_HEADROOM_V, 0; V_DROPOUT_SMOOTH_V)
+//   Vlimited = smin(Vdc, Vceil; V_DROPOUT_SMOOTH_V)
+//
+// Startup (analysis("tran")-gated first-order ODE on internal node n_start):
+//   tau_start * d(alpha)/dt + alpha = en_active   [in tran]
+//   alpha = en_active                             [in dc/ac/noise]
+//
+// PSRR AC feedthrough (strictly biproper cascade, zero DC double-counting, VACOMP-1840 safe):
+//   F(s)     = ((1 + s/wz) / (1 + s/wp))^PSRR_ORDER  [if PSRR_ZERO_HZ > 0]
+//            = 1 / (1 + s/wp)                        [if PSRR_ZERO_HZ <= 0]
+//   Vline_ac = psrr_linear * (F(s) - 1) * (Vdd - VDD_NOM_V)
+//
+// Output noise: ground-referenced internal node n_noi (white + flicker, optional LP pole).
+// Output resistance: noiseless series conductance 1/R_OUT_OHM from n_int to vref.
+//
+// Companion stability module: configurable_bgr_loop(vret, vinj, vss)
+//   Implements the negative-feedback open-loop path Vret/Vinj = -T(s) using strictly proper
+//   or biproper laplace_nd cascades for native Spectre AC loop-gain/UGF/PM/GM extraction.
+
+`include "constants.vams"
+`include "disciplines.vams"
+
+(* instance_parameter_list = {T0_C, VG0_V, VBE0_V, ETA, ALPHA, N_AREA_RATIO,
+    PTAT_GAIN_MULT, R2_OVER_R1, R1_TC_PPM_PER_K, R2_TC_PPM_PER_K, R3_TC_PPM_PER_K,
+    R1_TC2_PPM_PER_K2, R2_TC2_PPM_PER_K2, R3_TC2_PPM_PER_K2, CURV_COMP_GAIN,
+    BETA_0, BETA_XTB, I_BRANCH_A, R_BASE_ERR_OHM,
+    VOS_V, OUT_SCALE, TRIM_BITS, TRIM_CODE, TRIM_LSB_FRAC, TRIM_BOW_FRAC,
+    VDD_NOM_V, V_HEADROOM_V, V_DROPOUT_SMOOTH_V,
+    LINE_REG_V_PER_V, PSRR_DC_DB, LINE_POLE_HZ, PSRR_ZERO_HZ, PSRR_ORDER,
+    R_OUT_OHM, IQ_A, IQ_TC_A_PER_C, IQ_OFF_A,
+    TAU_START_S, V_INIT_V,
+    EN_WHITE_V_PER_SQRT_HZ, EN_FLICKER_1HZ_V_PER_SQRT_HZ, EN_FLICKER_EF,
+    EN_LP_POLE_HZ, ENABLE_NOISE} *)
+module configurable_bgr(vref, vdd, vss, en, por);
+
+    output vref;
+    input vdd, vss, en, por;
+    electrical vref, vdd, vss, en, por;
+    electrical n_start;
+    electrical n_noi;
+    electrical n_noi_lp;
+    electrical n_int;
+
+    // Core bandgap physics
+    parameter real T0_C = 27.0;
+    parameter real VG0_V = 1.185;
+    parameter real VBE0_V = 0.65;
+    parameter real ETA = 3.5;
+    parameter real ALPHA = 1.0;
+    parameter real N_AREA_RATIO = 8.0;
+    parameter real PTAT_GAIN_MULT = 1.0;
+    parameter real R2_OVER_R1 = 11.1325925778;
+    parameter real R1_TC_PPM_PER_K = 20.0;
+    parameter real R2_TC_PPM_PER_K = 25.0;
+    parameter real R3_TC_PPM_PER_K = 25.0;
+    parameter real R1_TC2_PPM_PER_K2 = 0.0;
+    parameter real R2_TC2_PPM_PER_K2 = 0.0;
+    parameter real R3_TC2_PPM_PER_K2 = 0.0;
+    parameter real CURV_COMP_GAIN = 0.0;
+    parameter real BETA_0 = 0.0;
+    parameter real BETA_XTB = 1.5;
+    parameter real I_BRANCH_A = 3.0e-6;
+    parameter real R_BASE_ERR_OHM = 0.0;
+    parameter real VOS_V = 1.0e-4;
+    parameter real OUT_SCALE = 1.0;
+
+    // 7-bit passive R3out trim (real TRIM_CODE enables native dc param sweeps)
+    parameter integer TRIM_BITS = 7;
+    parameter real TRIM_CODE = 64.0;
+    parameter real TRIM_LSB_FRAC = 7.87401574803e-4;
+    parameter real TRIM_BOW_FRAC = 0.0;
+
+    // Supply & smooth dropout
+    parameter real VDD_NOM_V = 3.3;
+    parameter real V_HEADROOM_V = 0.35;
+    parameter real V_DROPOUT_SMOOTH_V = 0.02;
+
+    // Line regulation & biproper AC-only PSRR
+    parameter real LINE_REG_V_PER_V = 1.0e-3;
+    parameter real PSRR_DC_DB = 60.0;
+    parameter real LINE_POLE_HZ = 1.0e5;
+    parameter real PSRR_ZERO_HZ = 1.0e3;
+    parameter integer PSRR_ORDER = 1;
+
+    // Output impedance & quiescent current
+    parameter real R_OUT_OHM = 10.0;
+    parameter real IQ_A = 30.0e-6;
+    parameter real IQ_TC_A_PER_C = 0.0;
+    parameter real IQ_OFF_A = 50.0e-12;
+
+    // Startup dynamics
+    parameter real TAU_START_S = 50.0e-6;
+    parameter real V_INIT_V = 0.0;
+
+    // Output-referred noise
+    parameter real EN_WHITE_V_PER_SQRT_HZ = 25.0e-9;
+    parameter real EN_FLICKER_1HZ_V_PER_SQRT_HZ = 200.0e-9;
+    parameter real EN_FLICKER_EF = 1.0;
+    parameter real EN_LP_POLE_HZ = 0.0;
+    parameter real ENABLE_NOISE = 1.0;
+
+    localparam real K_OVER_Q = 1.380649e-23 / 1.602176634e-19;
+
+    real t_k;
+    real t0_k;
+    real delta_t;
+    real vbe_t;
+    real r1_fac;
+    real r2_fac;
+    real r3_fac;
+    real beta_t;
+    real alpha_f_t;
+    real v_ib_err;
+    real v_curv;
+    real m_t;
+    real dvbe_t;
+    real v_core;
+    real k_out_t;
+    real trim_mid;
+    real u_trim;
+    real k_trim;
+    real v_bgr;
+    real vdd_val;
+    real delta_vdd;
+    real v_dc;
+    real sig_do;
+    real x_ceil;
+    real v_ceil;
+    real diff_do;
+    real v_limited;
+    real w_dc_do;
+    real en_gate;
+    real por_gate;
+    real en_active;
+    real alpha_st;
+    real v_startup;
+    real psrr_linear;
+    real wp_line;
+    real wz_psrr;
+    real ps_n1[0:1];
+    real ps_d1[0:1];
+    real v_ps_s1;
+    real v_ps_s2;
+    real v_ps_s3;
+    real v_line_ac;
+    real lp_w;
+    real lp_n[0:1];
+    real lp_d[0:1];
+    real v_noi_lp_val;
+    real iq_active;
+    real iq_now;
+    real r_out_eff;
+
+    analog begin
+        // 1. Temperature & Tsividis VBE(T) physical curvature
+        t_k = $temperature;
+        t0_k = T0_C + 273.15;
+        delta_t = t_k - t0_k;
+
+        vbe_t = VG0_V
+              - (VG0_V - VBE0_V) * (t_k / t0_k)
+              - (ETA - ALPHA) * K_OVER_Q * t_k * ln(t_k / t0_k);
+
+        // 2. Quadratic resistor TCs, finite BJT beta(T), & effective PTAT gain M_eff(T)
+        r1_fac = max(1.0 + R1_TC_PPM_PER_K * 1.0e-6 * delta_t + R1_TC2_PPM_PER_K2 * 1.0e-6 * delta_t * delta_t, 1.0e-6);
+        r2_fac = max(1.0 + R2_TC_PPM_PER_K * 1.0e-6 * delta_t + R2_TC2_PPM_PER_K2 * 1.0e-6 * delta_t * delta_t, 1.0e-6);
+        r3_fac = max(1.0 + R3_TC_PPM_PER_K * 1.0e-6 * delta_t + R3_TC2_PPM_PER_K2 * 1.0e-6 * delta_t * delta_t, 1.0e-6);
+        if (BETA_0 > 0.0) begin
+            beta_t = BETA_0 * pow(t_k / t0_k, BETA_XTB);
+            alpha_f_t = beta_t / (beta_t + 1.0);
+            v_ib_err = (I_BRANCH_A / beta_t) * R_BASE_ERR_OHM;
+        end else begin
+            beta_t = 1.0;
+            alpha_f_t = 1.0;
+            v_ib_err = 0.0;
+        end
+        m_t = PTAT_GAIN_MULT * R2_OVER_R1 * (r2_fac / r1_fac) * alpha_f_t;
+
+        // 3. PTAT delta-VBE, curvature comp, base-current drop, offset, & 7-bit R3out trim
+        dvbe_t = K_OVER_Q * t_k * ln(N_AREA_RATIO);
+        v_curv = CURV_COMP_GAIN * (ETA - ALPHA) * K_OVER_Q * (t_k * ln(t_k / t0_k) - delta_t);
+        v_core = vbe_t + m_t * dvbe_t + (1.0 + m_t) * VOS_V + v_curv + v_ib_err;
+        k_out_t = OUT_SCALE * (r3_fac / r2_fac);
+        trim_mid = pow(2.0, TRIM_BITS - 1);
+        u_trim = (TRIM_CODE - trim_mid) / max(trim_mid, 1.0);
+        k_trim = 1.0 + (TRIM_CODE - trim_mid) * TRIM_LSB_FRAC + TRIM_BOW_FRAC * u_trim * u_trim;
+        v_bgr = k_out_t * k_trim * v_core;
+
+        // 4. DC supply line regulation + smooth C-infinity dropout
+        vdd_val = V(vdd, vss);
+        delta_vdd = vdd_val - VDD_NOM_V;
+        v_dc = v_bgr + LINE_REG_V_PER_V * delta_vdd;
+
+        sig_do = max(V_DROPOUT_SMOOTH_V, 1.0e-4);
+        x_ceil = vdd_val - V_HEADROOM_V;
+        v_ceil = 0.5 * (x_ceil + abs(x_ceil)) + sig_do * ln(1.0 + exp(-abs(x_ceil) / sig_do));
+        diff_do = v_dc - v_ceil;
+        v_limited = 0.5 * (v_dc + v_ceil - abs(diff_do))
+                  - sig_do * ln(1.0 + exp(-abs(diff_do) / sig_do));
+        if (diff_do >= 0.0)
+            w_dc_do = exp(-diff_do / sig_do) / (1.0 + exp(-diff_do / sig_do));
+        else
+            w_dc_do = 1.0 / (1.0 + exp(diff_do / sig_do));
+
+        // 5. analysis("tran")-gated POR/EN startup ODE on internal node n_start
+        en_gate = 0.5 * (1.0 + tanh((V(en, vss) - 0.5) / 0.02));
+        por_gate = 0.5 * (1.0 + tanh((0.5 - V(por, vss)) / 0.02));
+        en_active = en_gate * por_gate;
+
+        I(n_start, vss) <+ (V(n_start, vss) - en_active);
+        if (analysis("tran")) begin
+            I(n_start, vss) <+ max(TAU_START_S, 1.0e-12) * ddt(V(n_start, vss));
+        end
+        alpha_st = min(1.0, max(0.0, V(n_start, vss)));
+        v_startup = v_limited * alpha_st + V_INIT_V * (1.0 - alpha_st);
+
+        // 6. Strictly biproper AC-only PSRR feedthrough (unconditional laplace_nd)
+        psrr_linear = (PSRR_DC_DB > 0.0) ? pow(10.0, -PSRR_DC_DB / 20.0) : LINE_REG_V_PER_V;
+        wp_line = 2.0 * `M_PI * max(LINE_POLE_HZ, 1.0e-30);
+        ps_d1[0] = wp_line;
+        ps_d1[1] = 1.0;
+
+        wz_psrr = (PSRR_ZERO_HZ > 0.0) ? (2.0 * `M_PI * PSRR_ZERO_HZ) : 1.0;
+        ps_n1[0] = wp_line;
+        ps_n1[1] = (PSRR_ZERO_HZ > 0.0) ? (wp_line / wz_psrr) : 0.0;
+
+        v_ps_s1 = laplace_nd(delta_vdd, ps_n1, ps_d1);
+        v_ps_s2 = laplace_nd(v_ps_s1, ps_n1, ps_d1);
+        v_ps_s3 = laplace_nd(v_ps_s2, ps_n1, ps_d1);
+
+        if (PSRR_ZERO_HZ > 0.0) begin
+            if (PSRR_ORDER >= 3)
+                v_line_ac = psrr_linear * (v_ps_s3 - delta_vdd);
+            else if (PSRR_ORDER == 2)
+                v_line_ac = psrr_linear * (v_ps_s2 - delta_vdd);
+            else
+                v_line_ac = psrr_linear * (v_ps_s1 - delta_vdd);
+        end else begin
+            v_line_ac = psrr_linear * (v_ps_s1 - delta_vdd);
+        end
+
+        // 7. Ground-referenced voltage noise node n_noi with optional 1st-order LP pole
+        if (ENABLE_NOISE > 0.5) begin
+            V(n_noi, vss) <+ white_noise(EN_WHITE_V_PER_SQRT_HZ * EN_WHITE_V_PER_SQRT_HZ, "thermal")
+                           + flicker_noise(
+                                 EN_FLICKER_1HZ_V_PER_SQRT_HZ * EN_FLICKER_1HZ_V_PER_SQRT_HZ,
+                                 EN_FLICKER_EF,
+                                 "flicker"
+                             );
+        end else begin
+            V(n_noi, vss) <+ 0.0;
+        end
+
+        lp_w = 2.0 * `M_PI * max(EN_LP_POLE_HZ, 1.0);
+        lp_n[0] = lp_w;
+        lp_n[1] = 0.0;
+        lp_d[0] = lp_w;
+        lp_d[1] = 1.0;
+        v_noi_lp_val = laplace_nd(V(n_noi, vss), lp_n, lp_d);
+        V(n_noi_lp, vss) <+ (EN_LP_POLE_HZ > 0.0) ? v_noi_lp_val : V(n_noi, vss);
+
+        // 8. Quiescent supply current IQ(T) with realistic off-state leakage
+        iq_active = max(0.0, IQ_A + IQ_TC_A_PER_C * delta_t);
+        iq_now = alpha_st * iq_active + (1.0 - alpha_st) * max(0.0, IQ_OFF_A);
+        I(vdd, vss) <+ iq_now * min(1.0, max(0.0, vdd_val / max(VDD_NOM_V * 0.5, 0.1)));
+
+        // 9. Internal voltage source + noiseless series output resistance R_OUT_OHM
+        V(n_int, vss) <+ v_startup + alpha_st * w_dc_do * v_line_ac + alpha_st * V(n_noi_lp, vss);
+        r_out_eff = max(R_OUT_OHM, 1.0e-6);
+        I(n_int, vref) <+ V(n_int, vref) / r_out_eff;
+    end
+endmodule
+
+
+(* instance_parameter_list = {LOOP_GAIN_DC_DB, LOOP_P1_HZ, LOOP_P2_HZ, LOOP_P3_HZ, LOOP_Z1_HZ} *)
+module configurable_bgr_loop(vret, vinj, vss);
+
+    output vret;
+    input vinj, vss;
+    electrical vret, vinj, vss;
+
+    parameter real LOOP_GAIN_DC_DB = 70.0;
+    parameter real LOOP_P1_HZ = 1.0e3;
+    parameter real LOOP_P2_HZ = 4.5e6;
+    parameter real LOOP_P3_HZ = 25.0e6;
+    parameter real LOOP_Z1_HZ = 0.0;
+
+    real a0;
+    real wp1;
+    real wp2;
+    real wp3;
+    real wz1;
+    real n1[0:1];
+    real d1[0:1];
+    real n2[0:1];
+    real d2[0:1];
+    real n3[0:1];
+    real d3[0:1];
+    real v_in;
+    real v_s1;
+    real v_s2;
+    real v_s3;
+
+    analog begin
+        v_in = V(vinj, vss);
+        a0 = pow(10.0, LOOP_GAIN_DC_DB / 20.0);
+
+        wp1 = 2.0 * `M_PI * max(LOOP_P1_HZ, 1.0e-30);
+        n1[0] = a0 * wp1;
+        n1[1] = 0.0;
+        d1[0] = wp1;
+        d1[1] = 1.0;
+        v_s1 = laplace_nd(v_in, n1, d1);
+
+        wp2 = 2.0 * `M_PI * max(LOOP_P2_HZ, 1.0e-30);
+        wz1 = (LOOP_Z1_HZ > 0.0) ? (2.0 * `M_PI * LOOP_Z1_HZ) : 1.0;
+        n2[0] = wp2;
+        n2[1] = (LOOP_Z1_HZ > 0.0) ? (wp2 / wz1) : 0.0;
+        d2[0] = wp2;
+        d2[1] = 1.0;
+        v_s2 = laplace_nd(v_s1, n2, d2);
+
+        wp3 = (LOOP_P3_HZ > 0.0) ? (2.0 * `M_PI * LOOP_P3_HZ) : (2.0 * `M_PI * 1.0e12);
+        n3[0] = wp3;
+        n3[1] = 0.0;
+        d3[0] = wp3;
+        d3[1] = 1.0;
+        v_s3 = laplace_nd(v_s2, n3, d3);
+
+        // Negative-feedback return voltage: Vret / Vinj = -T(s)
+        V(vret, vss) <+ -((LOOP_P3_HZ > 0.0) ? v_s3 : v_s2);
+    end
+endmodule
+
+
+// Companion 6-pin module adding physical PTAT/CTAT blended IBIAS output branch.
+// Pin signature: configurable_bgr_ibias(vref, ibias, vdd, vss, en, por)
+// I(ibias, vss) sinks i_bias(T) gated by startup alpha_st and supply rail.
+(* instance_parameter_list = {T0_C, VG0_V, VBE0_V, ETA, ALPHA, N_AREA_RATIO,
+    PTAT_GAIN_MULT, R2_OVER_R1, R1_TC_PPM_PER_K, R2_TC_PPM_PER_K, R3_TC_PPM_PER_K,
+    R1_TC2_PPM_PER_K2, R2_TC2_PPM_PER_K2, R3_TC2_PPM_PER_K2, CURV_COMP_GAIN,
+    BETA_0, BETA_XTB, I_BRANCH_A, R_BASE_ERR_OHM, IBIAS_PTAT_FRAC,
+    VOS_V, OUT_SCALE, TRIM_BITS, TRIM_CODE, TRIM_LSB_FRAC, TRIM_BOW_FRAC,
+    VDD_NOM_V, V_HEADROOM_V, V_DROPOUT_SMOOTH_V,
+    LINE_REG_V_PER_V, PSRR_DC_DB, LINE_POLE_HZ, PSRR_ZERO_HZ, PSRR_ORDER,
+    R_OUT_OHM, IQ_A, IQ_TC_A_PER_C, IQ_OFF_A,
+    TAU_START_S, V_INIT_V,
+    EN_WHITE_V_PER_SQRT_HZ, EN_FLICKER_1HZ_V_PER_SQRT_HZ, EN_FLICKER_EF,
+    EN_LP_POLE_HZ, ENABLE_NOISE} *)
+module configurable_bgr_ibias(vref, ibias, vdd, vss, en, por);
+
+    output vref, ibias;
+    input vdd, vss, en, por;
+    electrical vref, ibias, vdd, vss, en, por;
+    electrical n_start;
+    electrical n_noi;
+    electrical n_noi_lp;
+    electrical n_int;
+
+    parameter real T0_C = 27.0;
+    parameter real VG0_V = 1.185;
+    parameter real VBE0_V = 0.65;
+    parameter real ETA = 3.5;
+    parameter real ALPHA = 1.0;
+    parameter real N_AREA_RATIO = 8.0;
+    parameter real PTAT_GAIN_MULT = 1.0;
+    parameter real R2_OVER_R1 = 11.1325925778;
+    parameter real R1_TC_PPM_PER_K = 20.0;
+    parameter real R2_TC_PPM_PER_K = 25.0;
+    parameter real R3_TC_PPM_PER_K = 25.0;
+    parameter real R1_TC2_PPM_PER_K2 = 0.0;
+    parameter real R2_TC2_PPM_PER_K2 = 0.0;
+    parameter real R3_TC2_PPM_PER_K2 = 0.0;
+    parameter real CURV_COMP_GAIN = 0.0;
+    parameter real BETA_0 = 0.0;
+    parameter real BETA_XTB = 1.5;
+    parameter real I_BRANCH_A = 3.0e-6;
+    parameter real R_BASE_ERR_OHM = 0.0;
+    parameter real IBIAS_PTAT_FRAC = 1.0;
+    parameter real VOS_V = 1.0e-4;
+    parameter real OUT_SCALE = 1.0;
+
+    parameter integer TRIM_BITS = 7;
+    parameter real TRIM_CODE = 64.0;
+    parameter real TRIM_LSB_FRAC = 7.87401574803e-4;
+    parameter real TRIM_BOW_FRAC = 0.0;
+
+    parameter real VDD_NOM_V = 3.3;
+    parameter real V_HEADROOM_V = 0.35;
+    parameter real V_DROPOUT_SMOOTH_V = 0.02;
+
+    parameter real LINE_REG_V_PER_V = 1.0e-3;
+    parameter real PSRR_DC_DB = 60.0;
+    parameter real LINE_POLE_HZ = 1.0e5;
+    parameter real PSRR_ZERO_HZ = 1.0e3;
+    parameter integer PSRR_ORDER = 1;
+
+    parameter real R_OUT_OHM = 10.0;
+    parameter real IQ_A = 30.0e-6;
+    parameter real IQ_TC_A_PER_C = 0.0;
+    parameter real IQ_OFF_A = 50.0e-12;
+
+    parameter real TAU_START_S = 50.0e-6;
+    parameter real V_INIT_V = 0.0;
+
+    parameter real EN_WHITE_V_PER_SQRT_HZ = 25.0e-9;
+    parameter real EN_FLICKER_1HZ_V_PER_SQRT_HZ = 200.0e-9;
+    parameter real EN_FLICKER_EF = 1.0;
+    parameter real EN_LP_POLE_HZ = 0.0;
+    parameter real ENABLE_NOISE = 1.0;
+
+    localparam real K_OVER_Q = 1.380649e-23 / 1.602176634e-19;
+
+    real t_k;
+    real t0_k;
+    real delta_t;
+    real vbe_t;
+    real r1_fac;
+    real r2_fac;
+    real r3_fac;
+    real beta_t;
+    real alpha_f_t;
+    real v_ib_err;
+    real v_curv;
+    real m_t;
+    real dvbe_t;
+    real v_core;
+    real k_out_t;
+    real trim_mid;
+    real u_trim;
+    real k_trim;
+    real v_bgr;
+    real vdd_val;
+    real delta_vdd;
+    real v_dc;
+    real sig_do;
+    real x_ceil;
+    real v_ceil;
+    real diff_do;
+    real v_limited;
+    real w_dc_do;
+    real en_gate;
+    real por_gate;
+    real en_active;
+    real alpha_st;
+    real v_startup;
+    real psrr_linear;
+    real wp_line;
+    real wz_psrr;
+    real ps_n1[0:1];
+    real ps_d1[0:1];
+    real v_ps_s1;
+    real v_ps_s2;
+    real v_ps_s3;
+    real v_line_ac;
+    real lp_w;
+    real lp_n[0:1];
+    real lp_d[0:1];
+    real v_noi_lp_val;
+    real rail_scale;
+    real iq_active;
+    real iq_now;
+    real i_ptat_t;
+    real i_ctat_t;
+    real i_bias_raw;
+    real r_out_eff;
+
+    analog begin
+        t_k = $temperature;
+        t0_k = T0_C + 273.15;
+        delta_t = t_k - t0_k;
+
+        vbe_t = VG0_V
+              - (VG0_V - VBE0_V) * (t_k / t0_k)
+              - (ETA - ALPHA) * K_OVER_Q * t_k * ln(t_k / t0_k);
+
+        r1_fac = max(1.0 + R1_TC_PPM_PER_K * 1.0e-6 * delta_t + R1_TC2_PPM_PER_K2 * 1.0e-6 * delta_t * delta_t, 1.0e-6);
+        r2_fac = max(1.0 + R2_TC_PPM_PER_K * 1.0e-6 * delta_t + R2_TC2_PPM_PER_K2 * 1.0e-6 * delta_t * delta_t, 1.0e-6);
+        r3_fac = max(1.0 + R3_TC_PPM_PER_K * 1.0e-6 * delta_t + R3_TC2_PPM_PER_K2 * 1.0e-6 * delta_t * delta_t, 1.0e-6);
+        if (BETA_0 > 0.0) begin
+            beta_t = BETA_0 * pow(t_k / t0_k, BETA_XTB);
+            alpha_f_t = beta_t / (beta_t + 1.0);
+            v_ib_err = (I_BRANCH_A / beta_t) * R_BASE_ERR_OHM;
+        end else begin
+            beta_t = 1.0;
+            alpha_f_t = 1.0;
+            v_ib_err = 0.0;
+        end
+        m_t = PTAT_GAIN_MULT * R2_OVER_R1 * (r2_fac / r1_fac) * alpha_f_t;
+
+        dvbe_t = K_OVER_Q * t_k * ln(N_AREA_RATIO);
+        v_curv = CURV_COMP_GAIN * (ETA - ALPHA) * K_OVER_Q * (t_k * ln(t_k / t0_k) - delta_t);
+        v_core = vbe_t + m_t * dvbe_t + (1.0 + m_t) * VOS_V + v_curv + v_ib_err;
+        k_out_t = OUT_SCALE * (r3_fac / r2_fac);
+        trim_mid = pow(2.0, TRIM_BITS - 1);
+        u_trim = (TRIM_CODE - trim_mid) / max(trim_mid, 1.0);
+        k_trim = 1.0 + (TRIM_CODE - trim_mid) * TRIM_LSB_FRAC + TRIM_BOW_FRAC * u_trim * u_trim;
+        v_bgr = k_out_t * k_trim * v_core;
+
+        vdd_val = V(vdd, vss);
+        delta_vdd = vdd_val - VDD_NOM_V;
+        v_dc = v_bgr + LINE_REG_V_PER_V * delta_vdd;
+
+        sig_do = max(V_DROPOUT_SMOOTH_V, 1.0e-4);
+        x_ceil = vdd_val - V_HEADROOM_V;
+        v_ceil = 0.5 * (x_ceil + abs(x_ceil)) + sig_do * ln(1.0 + exp(-abs(x_ceil) / sig_do));
+        diff_do = v_dc - v_ceil;
+        v_limited = 0.5 * (v_dc + v_ceil - abs(diff_do))
+                  - sig_do * ln(1.0 + exp(-abs(diff_do) / sig_do));
+        if (diff_do >= 0.0)
+            w_dc_do = exp(-diff_do / sig_do) / (1.0 + exp(-diff_do / sig_do));
+        else
+            w_dc_do = 1.0 / (1.0 + exp(diff_do / sig_do));
+
+        en_gate = 0.5 * (1.0 + tanh((V(en, vss) - 0.5) / 0.02));
+        por_gate = 0.5 * (1.0 + tanh((0.5 - V(por, vss)) / 0.02));
+        en_active = en_gate * por_gate;
+
+        I(n_start, vss) <+ (V(n_start, vss) - en_active);
+        if (analysis("tran")) begin
+            I(n_start, vss) <+ max(TAU_START_S, 1.0e-12) * ddt(V(n_start, vss));
+        end
+        alpha_st = min(1.0, max(0.0, V(n_start, vss)));
+        v_startup = v_limited * alpha_st + V_INIT_V * (1.0 - alpha_st);
+
+        psrr_linear = (PSRR_DC_DB > 0.0) ? pow(10.0, -PSRR_DC_DB / 20.0) : LINE_REG_V_PER_V;
+        wp_line = 2.0 * `M_PI * max(LINE_POLE_HZ, 1.0e-30);
+        ps_d1[0] = wp_line;
+        ps_d1[1] = 1.0;
+
+        wz_psrr = (PSRR_ZERO_HZ > 0.0) ? (2.0 * `M_PI * PSRR_ZERO_HZ) : 1.0;
+        ps_n1[0] = wp_line;
+        ps_n1[1] = (PSRR_ZERO_HZ > 0.0) ? (wp_line / wz_psrr) : 0.0;
+
+        v_ps_s1 = laplace_nd(delta_vdd, ps_n1, ps_d1);
+        v_ps_s2 = laplace_nd(v_ps_s1, ps_n1, ps_d1);
+        v_ps_s3 = laplace_nd(v_ps_s2, ps_n1, ps_d1);
+
+        if (PSRR_ZERO_HZ > 0.0) begin
+            if (PSRR_ORDER >= 3)
+                v_line_ac = psrr_linear * (v_ps_s3 - delta_vdd);
+            else if (PSRR_ORDER == 2)
+                v_line_ac = psrr_linear * (v_ps_s2 - delta_vdd);
+            else
+                v_line_ac = psrr_linear * (v_ps_s1 - delta_vdd);
+        end else begin
+            v_line_ac = psrr_linear * (v_ps_s1 - delta_vdd);
+        end
+
+        if (ENABLE_NOISE > 0.5) begin
+            V(n_noi, vss) <+ white_noise(EN_WHITE_V_PER_SQRT_HZ * EN_WHITE_V_PER_SQRT_HZ, "thermal")
+                           + flicker_noise(
+                                 EN_FLICKER_1HZ_V_PER_SQRT_HZ * EN_FLICKER_1HZ_V_PER_SQRT_HZ,
+                                 EN_FLICKER_EF,
+                                 "flicker"
+                             );
+        end else begin
+            V(n_noi, vss) <+ 0.0;
+        end
+
+        lp_w = 2.0 * `M_PI * max(EN_LP_POLE_HZ, 1.0);
+        lp_n[0] = lp_w;
+        lp_n[1] = 0.0;
+        lp_d[0] = lp_w;
+        lp_d[1] = 1.0;
+        v_noi_lp_val = laplace_nd(V(n_noi, vss), lp_n, lp_d);
+        V(n_noi_lp, vss) <+ (EN_LP_POLE_HZ > 0.0) ? v_noi_lp_val : V(n_noi, vss);
+
+        rail_scale = min(1.0, max(0.0, vdd_val / max(VDD_NOM_V * 0.5, 0.1)));
+        iq_active = max(0.0, IQ_A + IQ_TC_A_PER_C * delta_t);
+        iq_now = alpha_st * iq_active + (1.0 - alpha_st) * max(0.0, IQ_OFF_A);
+        I(vdd, vss) <+ iq_now * rail_scale;
+
+        i_ptat_t = I_BRANCH_A * (t_k / t0_k) / r1_fac;
+        i_ctat_t = I_BRANCH_A * (vbe_t / VBE0_V) / r2_fac;
+        i_bias_raw = IBIAS_PTAT_FRAC * i_ptat_t + (1.0 - IBIAS_PTAT_FRAC) * i_ctat_t;
+        I(ibias, vss) <+ max(0.0, i_bias_raw) * alpha_st * rail_scale;
+
+        V(n_int, vss) <+ v_startup + alpha_st * w_dc_do * v_line_ac + alpha_st * V(n_noi_lp, vss);
+        r_out_eff = max(R_OUT_OHM, 1.0e-6);
+        I(n_int, vref) <+ V(n_int, vref) / r_out_eff;
+    end
+endmodule

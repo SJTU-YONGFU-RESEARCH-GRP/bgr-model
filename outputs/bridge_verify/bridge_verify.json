@@ -1,0 +1,400 @@
+{
+  "schema": "bgr_model.bridge_verify.v1",
+  "overall_passed": true,
+  "spectre_status": "PASS",
+  "presets": {
+    "kuijk": {
+      "preset": "kuijk",
+      "topology": "kuijk",
+      "poly_order": 6,
+      "v_nom_v": 1.2499753108508462,
+      "t0_c": 27.0,
+      "fit_max_error_v": 6.0626107168358645e-09,
+      "fit_rms_error_v": 1.671902190758016e-09,
+      "python_passed": true,
+      "spectre_status": "PASS",
+      "spectre_passed": true,
+      "passed": true,
+      "python_benches": {
+        "temp": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V (1 uV)",
+          "metrics": {
+            "max_abs_err_v": 6.062610635737542e-09,
+            "rms_err_v": 1.8579358187549392e-09,
+            "vref_at_t0_diff_v": 8.0142695013663e-07,
+            "tc_box_bgr_ppm_per_k": 14.689370562208364,
+            "tc_box_vref_ppm_per_k": 14.689395981192629,
+            "tc_box_diff_ppm_per_k": 2.541898426500211e-05
+          },
+          "note": "Order-6 Tsividis polynomial bridge"
+        },
+        "line": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V & line_reg_rel_err < 1e-4",
+          "metrics": {
+            "max_abs_err_v": 4.440892098500626e-16,
+            "rms_err_v": 2.9822843609965736e-16,
+            "line_reg_bgr_v_per_v": 0.000999999999999486,
+            "line_reg_vref_v_per_v": 0.0009999999999998224,
+            "line_reg_rel_err": 3.365363543396736e-13
+          },
+          "note": ""
+        },
+        "load": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V & load_reg_rel_err < 1e-6",
+          "metrics": {
+            "max_abs_err_v": 0.0,
+            "rms_err_v": 0.0,
+            "load_reg_bgr_v_per_a": 10.000000000000009,
+            "load_reg_vref_v_per_a": 10.000000000000009,
+            "load_reg_rel_err": 0.0
+          },
+          "note": ""
+        },
+        "dropout": {
+          "passed": true,
+          "gate": "nominal < 0.1 mV; above-headroom knee <= 2*sigma*ln(2) (smooth vs hard clamp)",
+          "metrics": {
+            "max_abs_err_full_v": 0.01245588000353992,
+            "rms_err_full_v": 0.001248977582688001,
+            "max_abs_err_above_headroom_v": 0.01245588000353992,
+            "max_abs_err_nominal_region_v": 5.099139825270882e-06,
+            "theoretical_smooth_knee_diff_v": 0.013862943611198907,
+            "vdd_dropout_bgr_v": 1.6116529783009041,
+            "vdd_min_vref_v": 1.6116529783009041,
+            "sub_headroom_clamp_offset_v": 0.0
+          },
+          "note": "Expected architectural delta: bgr-model uses C-infinity smooth dropout (sigma=20 mV, knee delta ~sigma*ln2=13.86 mV, softplus >= 0 V floor) whereas vref-model uses piecewise hard clamp min(V_dc, VDD - V_headroom) without a 0 V floor below V_headroom."
+        },
+        "psrr": {
+          "passed": true,
+          "gate": "max_abs_err_db < 1e-3 dB",
+          "metrics": {
+            "max_abs_err_db": 0.0,
+            "rms_err_db": 0.0,
+            "psrr_dc_bgr_db": 59.999995657491645,
+            "psrr_dc_vref_db": 59.999995657491645,
+            "psrr_1khz_diff_db": 0.0
+          },
+          "note": ""
+        },
+        "noise": {
+          "passed": true,
+          "gate": "max_rel_err < 1e-6 & integrated_noise_rel_err < 1e-6",
+          "metrics": {
+            "max_rel_err": 0.0,
+            "integrated_noise_bgr_v": 7.906105116331238e-05,
+            "integrated_noise_vref_v": 7.906105116331238e-05,
+            "integrated_noise_rel_err": 0.0
+          },
+          "note": ""
+        },
+        "startup": {
+          "passed": true,
+          "gate": "por_aligned_err < 1e-6 V & t_settle_rel_err < 2%",
+          "metrics": {
+            "max_abs_err_por_aligned_v": 0.0,
+            "rms_err_por_aligned_v": 0.0,
+            "v_final_bgr_v": 1.2498906516023975,
+            "v_final_vref_v": 1.2499185620595288,
+            "v_final_diff_v": 2.7910457131241628e-05,
+            "t_settle_bgr_s": 0.000345388198759714,
+            "t_settle_vref_s": 0.0003435,
+            "t_settle_rel_err": 0.005466888464905598,
+            "por_release_offset_s": 2e-05
+          },
+          "note": "bgr-model holds output until por_release_s=20 us and measures t_settle relative to DC target after release; vref-model enables at t=0 and measures t_settle to v_final."
+        }
+      },
+      "spectre_benches": {
+        "spectre_temp": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V (1 uV)",
+          "metrics": {
+            "max_abs_err_v": 8.822579762313154e-07,
+            "rms_err_v": 6.360321514900308e-07,
+            "vref_at_t0_bgr_sp_v": 1.2499745094092307,
+            "vref_at_t0_vref_sp_v": 1.2499745562242166
+          },
+          "note": "Live Cadence Spectre: configurable_bgr.va vs configurable_vref.va"
+        },
+        "spectre_psrr": {
+          "passed": true,
+          "gate": "max_abs_err_db < 0.05 dB",
+          "metrics": {
+            "max_abs_err_db": 8.734701850698912e-11,
+            "rms_err_db": 8.706767939204241e-11,
+            "psrr_dc_bgr_sp_db": 59.99999565757898,
+            "psrr_dc_vref_sp_db": 59.999995657491645,
+            "psrr_1khz_diff_db": 8.710543397683068e-11
+          },
+          "note": "Live Cadence Spectre AC: configurable_bgr.va vs configurable_vref.va"
+        }
+      }
+    },
+    "banba": {
+      "preset": "banba",
+      "topology": "banba",
+      "poly_order": 6,
+      "v_nom_v": 0.5999964065328299,
+      "t0_c": 27.0,
+      "fit_max_error_v": 4.850796412551178e-09,
+      "fit_rms_error_v": 1.3377170831849756e-09,
+      "python_passed": true,
+      "spectre_status": "PASS",
+      "spectre_passed": true,
+      "passed": true,
+      "python_benches": {
+        "temp": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V (1 uV)",
+          "metrics": {
+            "max_abs_err_v": 4.8507964311994556e-09,
+            "rms_err_v": 1.48656569008022e-09,
+            "vref_at_t0_diff_v": 6.594798388492862e-07,
+            "tc_box_bgr_ppm_per_k": 25.266629967323883,
+            "tc_box_vref_ppm_per_k": 25.2666723536063,
+            "tc_box_diff_ppm_per_k": 4.238628241637343e-05
+          },
+          "note": "Order-6 Tsividis polynomial bridge"
+        },
+        "line": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V & line_reg_rel_err < 1e-4",
+          "metrics": {
+            "max_abs_err_v": 1.2249090630689352e-12,
+            "rms_err_v": 2.395657745677356e-13,
+            "line_reg_bgr_v_per_v": 0.0017782794134415768,
+            "line_reg_vref_v_per_v": 0.0017782794100387432,
+            "line_reg_rel_err": 1.9135539357622446e-09
+          },
+          "note": ""
+        },
+        "load": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V & load_reg_rel_err < 1e-6",
+          "metrics": {
+            "max_abs_err_v": 0.0,
+            "rms_err_v": 0.0,
+            "load_reg_bgr_v_per_a": 20.000000000000018,
+            "load_reg_vref_v_per_a": 20.000000000000018,
+            "load_reg_rel_err": 0.0
+          },
+          "note": ""
+        },
+        "dropout": {
+          "passed": true,
+          "gate": "nominal < 0.1 mV; above-headroom knee <= 2*sigma*ln(2) (smooth vs hard clamp)",
+          "metrics": {
+            "max_abs_err_full_v": 0.15001105862950515,
+            "rms_err_full_v": 0.02824021165611544,
+            "max_abs_err_above_headroom_v": 0.01380639497660141,
+            "max_abs_err_nominal_region_v": 5.63266458164513e-06,
+            "theoretical_smooth_knee_diff_v": 0.013862943611198907,
+            "vdd_dropout_bgr_v": 1.1605741056123573,
+            "vdd_min_vref_v": 1.1605741056123573,
+            "sub_headroom_clamp_offset_v": 0.15000000000000002
+          },
+          "note": "Expected architectural delta: bgr-model uses C-infinity smooth dropout (sigma=20 mV, knee delta ~sigma*ln2=13.86 mV, softplus >= 0 V floor) whereas vref-model uses piecewise hard clamp min(V_dc, VDD - V_headroom) without a 0 V floor below V_headroom."
+        },
+        "psrr": {
+          "passed": true,
+          "gate": "max_abs_err_db < 1e-3 dB",
+          "metrics": {
+            "max_abs_err_db": 3.744560217455728e-11,
+            "rms_err_db": 2.491367251299001e-11,
+            "psrr_dc_bgr_db": 54.99999891466078,
+            "psrr_dc_vref_db": 54.999998914698224,
+            "psrr_1khz_diff_db": 3.0098590286797844e-11
+          },
+          "note": ""
+        },
+        "noise": {
+          "passed": true,
+          "gate": "max_rel_err < 1e-6 & integrated_noise_rel_err < 1e-6",
+          "metrics": {
+            "max_rel_err": 0.0,
+            "integrated_noise_bgr_v": 6.324844243360419e-05,
+            "integrated_noise_vref_v": 6.324844243360419e-05,
+            "integrated_noise_rel_err": 0.0
+          },
+          "note": ""
+        },
+        "startup": {
+          "passed": true,
+          "gate": "por_aligned_err < 1e-6 V & t_settle_rel_err < 2%",
+          "metrics": {
+            "max_abs_err_por_aligned_v": 0.0,
+            "rms_err_por_aligned_v": 0.0,
+            "v_final_bgr_v": 0.5999557695343164,
+            "v_final_vref_v": 0.5999691667381156,
+            "v_final_diff_v": 1.339720379922582e-05,
+            "t_settle_bgr_s": 0.00034538819875971146,
+            "t_settle_vref_s": 0.0003435,
+            "t_settle_rel_err": 0.005466888464898261,
+            "por_release_offset_s": 2e-05
+          },
+          "note": "bgr-model holds output until por_release_s=20 us and measures t_settle relative to DC target after release; vref-model enables at t=0 and measures t_settle to v_final."
+        }
+      },
+      "spectre_benches": {
+        "spectre_temp": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V (1 uV)",
+          "metrics": {
+            "max_abs_err_v": 7.263611081498311e-07,
+            "rms_err_v": 5.238232799998309e-07,
+            "vref_at_t0_bgr_sp_v": 0.5999957470416133,
+            "vref_at_t0_vref_sp_v": 0.5999957856157851
+          },
+          "note": "Live Cadence Spectre: configurable_bgr.va vs configurable_vref.va"
+        },
+        "spectre_psrr": {
+          "passed": true,
+          "gate": "max_abs_err_db < 0.05 dB",
+          "metrics": {
+            "max_abs_err_db": 1.730313670122996e-10,
+            "rms_err_db": 1.5652281463911947e-10,
+            "psrr_dc_bgr_sp_db": 54.99999891482899,
+            "psrr_dc_vref_sp_db": 54.999998914692966,
+            "psrr_1khz_diff_db": 1.4343726206789142e-10
+          },
+          "note": "Live Cadence Spectre AC: configurable_bgr.va vs configurable_vref.va"
+        }
+      }
+    },
+    "brokaw": {
+      "preset": "brokaw",
+      "topology": "brokaw",
+      "poly_order": 6,
+      "v_nom_v": 1.2230847501851876,
+      "t0_c": 27.0,
+      "fit_max_error_v": 5.335096876215792e-09,
+      "fit_rms_error_v": 1.47127385603525e-09,
+      "python_passed": true,
+      "spectre_status": "PASS",
+      "spectre_passed": true,
+      "passed": true,
+      "python_benches": {
+        "temp": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V (1 uV)",
+          "metrics": {
+            "max_abs_err_v": 5.335096808778417e-09,
+            "rms_err_v": 1.6349834108492438e-09,
+            "vref_at_t0_diff_v": 7.253219251879273e-07,
+            "tc_box_bgr_ppm_per_k": 13.624782983619024,
+            "tc_box_vref_ppm_per_k": 13.624805843234608,
+            "tc_box_diff_ppm_per_k": 2.2859615583570303e-05
+          },
+          "note": "Order-6 Tsividis polynomial bridge"
+        },
+        "line": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V & line_reg_rel_err < 1e-4",
+          "metrics": {
+            "max_abs_err_v": 4.440892098500626e-16,
+            "rms_err_v": 2.9984486222689445e-16,
+            "line_reg_bgr_v_per_v": 0.00079432823472417,
+            "line_reg_vref_v_per_v": 0.0007943282347245064,
+            "line_reg_rel_err": 4.2353767550397655e-13
+          },
+          "note": ""
+        },
+        "load": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V & load_reg_rel_err < 1e-6",
+          "metrics": {
+            "max_abs_err_v": 0.0,
+            "rms_err_v": 0.0,
+            "load_reg_bgr_v_per_a": 8.000000000000007,
+            "load_reg_vref_v_per_a": 8.000000000000007,
+            "load_reg_rel_err": 0.0
+          },
+          "note": ""
+        },
+        "dropout": {
+          "passed": true,
+          "gate": "nominal < 0.1 mV; above-headroom knee <= 2*sigma*ln(2) (smooth vs hard clamp)",
+          "metrics": {
+            "max_abs_err_full_v": 0.013862943611198997,
+            "rms_err_full_v": 0.0016090285666888779,
+            "max_abs_err_above_headroom_v": 0.012229864305224325,
+            "max_abs_err_nominal_region_v": 5.216753293346699e-06,
+            "theoretical_smooth_knee_diff_v": 0.013862943611198907,
+            "vdd_dropout_bgr_v": 1.6340077122079997,
+            "vdd_min_vref_v": 1.6340077122079997,
+            "sub_headroom_clamp_offset_v": 0.0
+          },
+          "note": "Expected architectural delta: bgr-model uses C-infinity smooth dropout (sigma=20 mV, knee delta ~sigma*ln2=13.86 mV, softplus >= 0 V floor) whereas vref-model uses piecewise hard clamp min(V_dc, VDD - V_headroom) without a 0 V floor below V_headroom."
+        },
+        "psrr": {
+          "passed": true,
+          "gate": "max_abs_err_db < 1e-3 dB",
+          "metrics": {
+            "max_abs_err_db": 3.552713678800501e-15,
+            "rms_err_db": 4.2162954308148436e-16,
+            "psrr_dc_bgr_db": 61.999998070104326,
+            "psrr_dc_vref_db": 61.999998070104326,
+            "psrr_1khz_diff_db": 0.0
+          },
+          "note": ""
+        },
+        "noise": {
+          "passed": true,
+          "gate": "max_rel_err < 1e-6 & integrated_noise_rel_err < 1e-6",
+          "metrics": {
+            "max_rel_err": 0.0,
+            "integrated_noise_bgr_v": 6.957389143348816e-05,
+            "integrated_noise_vref_v": 6.957389143348816e-05,
+            "integrated_noise_rel_err": 0.0
+          },
+          "note": ""
+        },
+        "startup": {
+          "passed": true,
+          "gate": "por_aligned_err < 1e-6 V & t_settle_rel_err < 2%",
+          "metrics": {
+            "max_abs_err_por_aligned_v": 0.0,
+            "rms_err_por_aligned_v": 0.0,
+            "v_final_bgr_v": 1.223056241179039,
+            "v_final_vref_v": 1.2230664707695516,
+            "v_final_diff_v": 1.0229590512444986e-05,
+            "t_settle_bgr_s": 0.00031084957269538805,
+            "t_settle_vref_s": 0.0003105,
+            "t_settle_rel_err": 0.0011245719025986822,
+            "por_release_offset_s": 2e-05
+          },
+          "note": "bgr-model holds output until por_release_s=20 us and measures t_settle relative to DC target after release; vref-model enables at t=0 and measures t_settle to v_final."
+        }
+      },
+      "spectre_benches": {
+        "spectre_temp": {
+          "passed": true,
+          "gate": "max_abs_err_v < 1.0e-6 V (1 uV)",
+          "metrics": {
+            "max_abs_err_v": 7.988783448098502e-07,
+            "rms_err_v": 5.761194529217273e-07,
+            "vref_at_t0_bgr_sp_v": 1.2230840248531551,
+            "vref_at_t0_vref_sp_v": 1.2230840672807681
+          },
+          "note": "Live Cadence Spectre: configurable_bgr.va vs configurable_vref.va"
+        },
+        "spectre_psrr": {
+          "passed": true,
+          "gate": "max_abs_err_db < 0.05 dB",
+          "metrics": {
+            "max_abs_err_db": 6.9487526843659e-11,
+            "rms_err_db": 6.934166810488057e-11,
+            "psrr_dc_bgr_sp_db": 61.999998070176574,
+            "psrr_dc_vref_sp_db": 61.9999980701074,
+            "psrr_1khz_diff_db": 6.927081130925217e-11
+          },
+          "note": "Live Cadence Spectre AC: configurable_bgr.va vs configurable_vref.va"
+        }
+      }
+    }
+  }
+}

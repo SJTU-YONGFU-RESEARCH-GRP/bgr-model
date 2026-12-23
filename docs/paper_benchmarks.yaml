@@ -1,0 +1,285 @@
+schema: bgr_model.paper_benchmarks.v1
+description: >
+  Landmark IEEE JSSC silicon bandgap reference literature benchmarks with
+  published silicon specifications, physical BgrConfig mappings, cross-engine
+  parity tolerances, and forward-compatible P1 curvature-compensation hooks.
+
+benchmarks:
+  banba_jssc1999:
+    id: banba_jssc1999
+    short_name: Banba et al. (JSSC 1999) — Sub-1-V CMOS BGR
+    citation:
+      authors: "H. Banba, H. Shiga, A. Umezawa, T. Miyaba, T. Tanzawa, S. Atsumi, and K. Sakui"
+      title: "A CMOS Bandgap Reference Circuit with Sub-1-V Operation"
+      journal: "IEEE Journal of Solid-State Circuits"
+      volume: 34
+      number: 5
+      pages: "670-674"
+      month: "May"
+      year: 1999
+      doi: "10.1109/4.760378"
+      process: "0.4 um n-well CMOS (substrate PNP)"
+    published_specs:
+      vref_nom_v: 0.518
+      vdd_nom_v: 1.2
+      vdd_min_sim_v: 0.84
+      vdd_min_silicon_v: 1.0
+      published_measured_temp_range_c: [27.0, 125.0]
+      measured_variation_mv: 3.0
+      derived_box_tc_ppm_per_k: 59.0
+      iq_a: 2.2e-6
+      psrr_dc_db: 50.0
+      notes: >
+        Current-mode sub-1-V BGR summing I_PTAT + I_CTAT into output resistor R3
+        (Vref = 518 mV at VDD = 1.2 V; simulated VDD_min = 0.84 V, silicon
+        measured down to 1.0 V; max supply current 2.2 uA). Published silicon
+        drift was ~3 mV over 27-125 C (derived box TC ~59 ppm/K across that
+        span). Model target below evaluates the idealized 1st-order Tsividis
+        curve over 0-100 C (~15-40 ppm/K).
+    model_targets:
+      temp_range_c: [0.0, 100.0]
+      tc_first_order_target_ppm_per_k: [15.0, 40.0]
+    bgr_config:
+      topology: banba
+      t0_c: 27.0
+      vg0_v: 1.12
+      vbe0_v: 0.65
+      eta: 4.8
+      alpha: 0.0
+      n_area_ratio: 8.0
+      r1_tc_ppm_per_k: 0.0
+      r2_tc_ppm_per_k: 0.0
+      r3_tc_ppm_per_k: 0.0
+      vos_v: 0.0
+      out_scale: 0.416348
+      i_branch_a: 0.5e-6
+      trim_bits: 7
+      trim_code: 64
+      trim_span_fraction: 0.05
+      vdd_nom_v: 1.2
+      v_headroom_v: 0.30
+      v_dropout_smooth_v: 0.015
+      psrr_dc_db: 50.0
+      line_pole_hz: 5.0e+4
+      psrr_zero_hz: 1.0e+3
+      psrr_order: 1
+      r_out_ohm: 40.0
+      load_pole_hz: 5.0e+5
+      iq_a: 2.2e-6
+      iq_off_a: 50.0e-12
+      tau_start_s: 60.0e-6
+      sweep:
+        temp_start_c: 0.0
+        temp_stop_c: 100.0
+        temp_points: 51
+        vdd_scale_start: 0.9
+        vdd_scale_stop: 1.25
+        vdd_points: 51
+        vdd_dropout_start_v: 0.4
+        vdd_dropout_stop_scale: 1.25
+        vdd_dropout_points: 101
+        f_start_hz: 1.0
+        f_stop_hz: 1.0e+7
+        points_per_decade: 10
+      noise:
+        en_white_v_per_sqrt_hz: 60.0e-9
+        en_flicker_1hz_v_per_sqrt_hz: 350.0e-9
+        en_flicker_ef: 1.0
+        en_lp_pole_hz: 0.0
+        enable_noise: true
+    acceptance_gates:
+      vref_nom_v: 0.518
+      vref_tol_v: 0.005
+      tc_min_ppm_per_k: 15.0
+      tc_max_ppm_per_k: 40.0
+      vdd_dropout_max_v: 1.0
+      psrr_dc_min_db: 45.0
+      iq_max_a: 3.0e-6
+      engine_parity_rel_tol: 0.001
+
+  brokaw_jssc1974:
+    id: brokaw_jssc1974
+    short_name: Brokaw (JSSC 1974) — Classic 2-BJT Brokaw Cell
+    citation:
+      authors: "A. P. Brokaw"
+      title: "A Simple Three-Terminal IC Bandgap Reference"
+      journal: "IEEE Journal of Solid-State Circuits"
+      volume: "SC-9"
+      number: 6
+      pages: "388-393"
+      month: "December"
+      year: 1974
+      doi: "10.1109/JSSC.1974.1050532"
+      process: "Standard junction-isolated bipolar IC (AD580)"
+    published_specs:
+      vref_nom_v: 1.205
+      vref_scaled_2v5_v: 2.50
+      vdd_nom_v: 5.0
+      vdd_min_v: 4.5
+      temp_range_c: [-55.0, 125.0]
+      tc_published_note: "No single scalar measured TC reported in 1974 paper"
+      n_area_ratio: 8.0
+      ptat_gain_mult: 2.0
+      iq_a: 150.0e-6
+      psrr_dc_db: 65.0
+      notes: >
+        Classic two-transistor Brokaw cell where equal collector currents of Q1
+        and Q2 (emitter area ratio N = 8) sum through shared tail resistor R2,
+        yielding PTAT_GAIN_MULT = 2 and Vref_core = 1.205 V (scaled to 2.50 V in
+        the AD580). Model target verifies the idealized 1st-order Tsividis
+        curvature over -55..125 C (~12-25 ppm/K) separately from chip-grade specs.
+    model_targets:
+      temp_range_c: [-55.0, 125.0]
+      tc_first_order_target_ppm_per_k: [12.0, 25.0]
+    bgr_config:
+      topology: brokaw
+      t0_c: 27.0
+      vg0_v: 1.132578
+      vbe0_v: 0.625
+      eta: 3.8
+      alpha: 1.0
+      n_area_ratio: 8.0
+      r1_tc_ppm_per_k: 20.0
+      r2_tc_ppm_per_k: 20.0
+      r3_tc_ppm_per_k: 20.0
+      vos_v: 0.0
+      out_scale: 1.0
+      i_branch_a: 10.0e-6
+      trim_bits: 7
+      trim_code: 64
+      trim_span_fraction: 0.05
+      vdd_nom_v: 5.0
+      v_headroom_v: 1.20
+      v_dropout_smooth_v: 0.02
+      psrr_dc_db: 65.0
+      line_pole_hz: 1.0e+5
+      psrr_zero_hz: 1.0e+3
+      psrr_order: 1
+      r_out_ohm: 5.0
+      load_pole_hz: 2.0e+6
+      iq_a: 150.0e-6
+      iq_off_a: 50.0e-12
+      tau_start_s: 40.0e-6
+      sweep:
+        temp_start_c: -55.0
+        temp_stop_c: 125.0
+        temp_points: 73
+        vdd_scale_start: 0.9
+        vdd_scale_stop: 1.1
+        vdd_points: 51
+        vdd_dropout_start_v: 1.0
+        vdd_dropout_stop_scale: 1.1
+        vdd_dropout_points: 101
+        f_start_hz: 1.0
+        f_stop_hz: 1.0e+7
+        points_per_decade: 10
+      noise:
+        en_white_v_per_sqrt_hz: 30.0e-9
+        en_flicker_1hz_v_per_sqrt_hz: 200.0e-9
+        en_flicker_ef: 1.0
+        en_lp_pole_hz: 0.0
+        enable_noise: true
+    acceptance_gates:
+      vref_nom_v: 1.205
+      vref_tol_v: 0.005
+      tc_min_ppm_per_k: 12.0
+      tc_max_ppm_per_k: 25.0
+      vdd_dropout_max_v: 3.0
+      psrr_dc_min_db: 60.0
+      ptat_gain_mult_exact: 2.0
+      engine_parity_rel_tol: 0.001
+
+  malcovati_jssc2001:
+    id: malcovati_jssc2001
+    short_name: Malcovati et al. (JSSC 2001) — Curvature-Compensated 1-V BiCMOS BGR
+    citation:
+      authors: "P. Malcovati, F. Maloberti, C. Fiocchi, and M. Pruzzi"
+      title: "Curvature-Compensated BiCMOS Bandgap with 1-V Supply Voltage"
+      journal: "IEEE Journal of Solid-State Circuits"
+      volume: 36
+      number: 7
+      pages: "1076-1081"
+      month: "July"
+      year: 2001
+      doi: "10.1109/4.933463"
+      process: "0.8 um BiCMOS"
+    published_specs:
+      vref_nom_v: 0.530
+      vdd_nom_v: 1.0
+      vdd_min_v: 0.95
+      temp_range_c: [0.0, 80.0]
+      tc_published_curv_comp_ppm_per_k: 7.5
+      iq_a: 92.0e-6
+      psrr_dc_db: 42.0
+      notes: >
+        1-V curvature-compensated BiCMOS sub-bandgap reference (JSSC July 2001
+        abstract: Vref = 0.53 V at 1-V supply, 7.5 ppm/C over 0-80 C). Uses P1
+        2nd-order curvature compensation (curv_comp_gain = 0.60) and finite BJT
+        beta_0 = 100 to match the published 0.530 V / ~7.5-8.0 ppm/K behavior.
+    model_targets:
+      temp_range_c: [0.0, 80.0]
+      tc_first_order_baseline_ppm_per_k: 18.4
+      tc_curv_comp_target_ppm_per_k: [1.0, 10.5]
+    bgr_config:
+      topology: banba
+      t0_c: 27.0
+      vg0_v: 1.12
+      vbe0_v: 0.66
+      eta: 4.8
+      alpha: 0.0
+      n_area_ratio: 8.0
+      r1_tc_ppm_per_k: 0.0
+      r2_tc_ppm_per_k: 0.0
+      r3_tc_ppm_per_k: 0.0
+      vos_v: 0.0
+      out_scale: 0.428946
+      i_branch_a: 15.0e-6
+      trim_bits: 7
+      trim_code: 64
+      trim_span_fraction: 0.05
+      vdd_nom_v: 1.0
+      v_headroom_v: 0.35
+      v_dropout_smooth_v: 0.015
+      psrr_dc_db: 42.0
+      line_pole_hz: 8.0e+4
+      psrr_zero_hz: 2.0e+3
+      psrr_order: 1
+      r_out_ohm: 25.0
+      load_pole_hz: 1.0e+6
+      iq_a: 92.0e-6
+      iq_off_a: 50.0e-12
+      tau_start_s: 50.0e-6
+      # Forward-compatible P1 optional hooks (filtered dynamically if not in BgrConfig)
+      curv_comp_gain: 0.60
+      r1_tc2_ppm_per_k2: 0.0
+      r2_tc2_ppm_per_k2: 0.0
+      r3_tc2_ppm_per_k2: 0.0
+      beta_0: 100.0
+      sweep:
+        temp_start_c: 0.0
+        temp_stop_c: 80.0
+        temp_points: 41
+        vdd_scale_start: 0.95
+        vdd_scale_stop: 1.20
+        vdd_points: 51
+        vdd_dropout_start_v: 0.4
+        vdd_dropout_stop_scale: 1.2
+        vdd_dropout_points: 101
+        f_start_hz: 1.0
+        f_stop_hz: 1.0e+7
+        points_per_decade: 10
+      noise:
+        en_white_v_per_sqrt_hz: 35.0e-9
+        en_flicker_1hz_v_per_sqrt_hz: 250.0e-9
+        en_flicker_ef: 1.0
+        en_lp_pole_hz: 0.0
+        enable_noise: true
+    acceptance_gates:
+      vref_nom_v: 0.530
+      vref_tol_v: 0.005
+      tc_min_ppm_per_k: 1.0
+      tc_max_ppm_per_k: 25.0
+      tc_max_ppm_per_k_curv_comp: 10.5
+      vdd_dropout_max_v: 0.96
+      psrr_dc_min_db: 40.0
+      engine_parity_rel_tol: 0.001

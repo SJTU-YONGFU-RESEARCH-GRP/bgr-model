@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+*ahdlSimDB*
+*.raw/
+*.log
+*.wrdata
+outputs/*/logs/
+outputs/*/*/logs/
+.DS_Store

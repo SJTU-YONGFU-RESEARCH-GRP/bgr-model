@@ -1,0 +1,101 @@
+* configurable_bgr ngspice parallel-bank Monte Carlo mismatch operating point
+.param T0_K=300.15
+.param K_OVER_Q=8.61733326215e-05
+.param VG0_V=1.185
+.param VBE0_V=0.65
+.param ETA=3.5
+.param ALPHA=1
+.param PTAT_MULT=1
+.param R1_TC=2e-05
+.param R2_TC=2.5e-05
+.param R3_TC=2.5e-05
+.param VDD_NOM=3.3
+.param LINE_REG=0.001
+.param V_HEADROOM=0.35
+.param SIG_DO=0.02
+.param R_OUT=10
+Vdd vdd 0 dc 3.3
+Btk n_tk 0 V={ temper + 273.15 }
+Bvbe n_vbe 0 V={ VG0_V - (VG0_V - VBE0_V)*(V(n_tk)/T0_K) - (ETA - ALPHA)*K_OVER_Q*V(n_tk)*ln(V(n_tk)/T0_K) }
+Bxceil n_xceil 0 V={ V(vdd) - V_HEADROOM }
+Bvceil n_vceil 0 V={ 0.5*(V(n_xceil) + abs(V(n_xceil))) + SIG_DO*ln(1 + exp(-abs(V(n_xceil))/SIG_DO)) }
+Bm_nom n_m_nom 0 V={ PTAT_MULT * 11.1325925778 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bk_nom n_k_nom 0 V={ 1 * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_nom n_vdc_nom 0 V={ V(n_k_nom)*1*(V(n_vbe) + V(n_m_nom)*K_OVER_Q*V(n_tk)*ln(8) + (1 + V(n_m_nom))*(0.0001)) + LINE_REG*(V(vdd) - VDD_NOM) }
+Bdiff_nom n_diff_nom 0 V={ V(n_vdc_nom) - V(n_vceil) }
+Bvlim_nom n_int_nom 0 V={ 0.5*(V(n_vdc_nom) + V(n_vceil) - abs(V(n_diff_nom))) - SIG_DO*ln(1 + exp(-abs(V(n_diff_nom))/SIG_DO)) }
+Rout_nom n_int_nom vref_nom {R_OUT} noisy=0
+Rld_nom vref_nom 0 1e12 noisy=0
+Bm_s0 n_m_s0 0 V={ PTAT_MULT * 11.1627877807 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bk_s0 n_k_s0 0 V={ 1.00416394358 * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_s0 n_vdc_s0 0 V={ V(n_k_s0)*1*(V(n_vbe) + V(n_m_s0)*K_OVER_Q*V(n_tk)*ln(7.87152080933) + (1 + V(n_m_s0))*(0.000999533696007)) + LINE_REG*(V(vdd) - VDD_NOM) }
+Bdiff_s0 n_diff_s0 0 V={ V(n_vdc_s0) - V(n_vceil) }
+Bvlim_s0 n_int_s0 0 V={ 0.5*(V(n_vdc_s0) + V(n_vceil) - abs(V(n_diff_s0))) - SIG_DO*ln(1 + exp(-abs(V(n_diff_s0))/SIG_DO)) }
+Rout_s0 n_int_s0 vref_s0 {R_OUT} noisy=0
+Rld_s0 vref_s0 0 1e12 noisy=0
+Bm_s1 n_m_s1 0 V={ PTAT_MULT * 11.0774613059 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bk_s1 n_k_s1 0 V={ 0.999452789239 * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_s1 n_vdc_s1 0 V={ V(n_k_s1)*1*(V(n_vbe) + V(n_m_s1)*K_OVER_Q*V(n_tk)*ln(7.91977883921) + (1 + V(n_m_s1))*(-0.000281290312044)) + LINE_REG*(V(vdd) - VDD_NOM) }
+Bdiff_s1 n_diff_s1 0 V={ V(n_vdc_s1) - V(n_vceil) }
+Bvlim_s1 n_int_s1 0 V={ 0.5*(V(n_vdc_s1) + V(n_vceil) - abs(V(n_diff_s1))) - SIG_DO*ln(1 + exp(-abs(V(n_diff_s1))/SIG_DO)) }
+Rout_s1 n_int_s1 vref_s1 {R_OUT} noisy=0
+Rld_s1 vref_s1 0 1e12 noisy=0
+Bm_s2 n_m_s2 0 V={ PTAT_MULT * 11.059343041 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bk_s2 n_k_s2 0 V={ 0.996885900833 * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_s2 n_vdc_s2 0 V={ V(n_k_s2)*1*(V(n_vbe) + V(n_m_s2)*K_OVER_Q*V(n_tk)*ln(8.08109769525) + (1 + V(n_m_s2))*(-0.00037162607551)) + LINE_REG*(V(vdd) - VDD_NOM) }
+Bdiff_s2 n_diff_s2 0 V={ V(n_vdc_s2) - V(n_vceil) }
+Bvlim_s2 n_int_s2 0 V={ 0.5*(V(n_vdc_s2) + V(n_vceil) - abs(V(n_diff_s2))) - SIG_DO*ln(1 + exp(-abs(V(n_diff_s2))/SIG_DO)) }
+Rout_s2 n_int_s2 vref_s2 {R_OUT} noisy=0
+Rld_s2 vref_s2 0 1e12 noisy=0
+Bm_s3 n_m_s3 0 V={ PTAT_MULT * 11.0335998237 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bk_s3 n_k_s3 0 V={ 0.999594884427 * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_s3 n_vdc_s3 0 V={ V(n_k_s3)*1*(V(n_vbe) + V(n_m_s3)*K_OVER_Q*V(n_tk)*ln(8.0659376729) + (1 + V(n_m_s3))*(-0.000762204189364)) + LINE_REG*(V(vdd) - VDD_NOM) }
+Bdiff_s3 n_diff_s3 0 V={ V(n_vdc_s3) - V(n_vceil) }
+Bvlim_s3 n_int_s3 0 V={ 0.5*(V(n_vdc_s3) + V(n_vceil) - abs(V(n_diff_s3))) - SIG_DO*ln(1 + exp(-abs(V(n_diff_s3))/SIG_DO)) }
+Rout_s3 n_int_s3 vref_s3 {R_OUT} noisy=0
+Rld_s3 vref_s3 0 1e12 noisy=0
+Bm_s4 n_m_s4 0 V={ PTAT_MULT * 11.2100714888 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bk_s4 n_k_s4 0 V={ 1.00072132292 * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_s4 n_vdc_s4 0 V={ V(n_k_s4)*1*(V(n_vbe) + V(n_m_s4)*K_OVER_Q*V(n_tk)*ln(7.99329642617) + (1 + V(n_m_s4))*(1.76330108886e-05)) + LINE_REG*(V(vdd) - VDD_NOM) }
+Bdiff_s4 n_diff_s4 0 V={ V(n_vdc_s4) - V(n_vceil) }
+Bvlim_s4 n_int_s4 0 V={ 0.5*(V(n_vdc_s4) + V(n_vceil) - abs(V(n_diff_s4))) - SIG_DO*ln(1 + exp(-abs(V(n_diff_s4))/SIG_DO)) }
+Rout_s4 n_int_s4 vref_s4 {R_OUT} noisy=0
+Rld_s4 vref_s4 0 1e12 noisy=0
+Bm_s5 n_m_s5 0 V={ PTAT_MULT * 11.1191463964 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bk_s5 n_k_s5 0 V={ 0.999479003591 * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_s5 n_vdc_s5 0 V={ V(n_k_s5)*1*(V(n_vbe) + V(n_m_s5)*K_OVER_Q*V(n_tk)*ln(7.9605520686) + (1 + V(n_m_s5))*(0.000357579572648)) + LINE_REG*(V(vdd) - VDD_NOM) }
+Bdiff_s5 n_diff_s5 0 V={ V(n_vdc_s5) - V(n_vceil) }
+Bvlim_s5 n_int_s5 0 V={ 0.5*(V(n_vdc_s5) + V(n_vceil) - abs(V(n_diff_s5))) - SIG_DO*ln(1 + exp(-abs(V(n_diff_s5))/SIG_DO)) }
+Rout_s5 n_int_s5 vref_s5 {R_OUT} noisy=0
+Rld_s5 vref_s5 0 1e12 noisy=0
+Bm_s6 n_m_s6 0 V={ PTAT_MULT * 11.2007705247 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bk_s6 n_k_s6 0 V={ 1.00060484923 * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_s6 n_vdc_s6 0 V={ V(n_k_s6)*1*(V(n_vbe) + V(n_m_s6)*K_OVER_Q*V(n_tk)*ln(8.16636576832) + (1 + V(n_m_s6))*(-7.77802685099e-05)) + LINE_REG*(V(vdd) - VDD_NOM) }
+Bdiff_s6 n_diff_s6 0 V={ V(n_vdc_s6) - V(n_vceil) }
+Bvlim_s6 n_int_s6 0 V={ 0.5*(V(n_vdc_s6) + V(n_vceil) - abs(V(n_diff_s6))) - SIG_DO*ln(1 + exp(-abs(V(n_diff_s6))/SIG_DO)) }
+Rout_s6 n_int_s6 vref_s6 {R_OUT} noisy=0
+Rld_s6 vref_s6 0 1e12 noisy=0
+Bm_s7 n_m_s7 0 V={ PTAT_MULT * 11.0853185629 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bk_s7 n_k_s7 0 V={ 1.00224446789 * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_s7 n_vdc_s7 0 V={ V(n_k_s7)*1*(V(n_vbe) + V(n_m_s7)*K_OVER_Q*V(n_tk)*ln(7.96943569432) + (1 + V(n_m_s7))*(-0.000684347497636)) + LINE_REG*(V(vdd) - VDD_NOM) }
+Bdiff_s7 n_diff_s7 0 V={ V(n_vdc_s7) - V(n_vceil) }
+Bvlim_s7 n_int_s7 0 V={ 0.5*(V(n_vdc_s7) + V(n_vceil) - abs(V(n_diff_s7))) - SIG_DO*ln(1 + exp(-abs(V(n_diff_s7))/SIG_DO)) }
+Rout_s7 n_int_s7 vref_s7 {R_OUT} noisy=0
+Rld_s7 vref_s7 0 1e12 noisy=0
+.options reltol=1e-7 abstol=1e-12 vntol=1e-9
+.temp 27
+.control
+  set numdgt=12
+  op
+  print v(vref_nom) > mismatch.txt
+  print v(vref_s0) >> mismatch.txt
+  print v(vref_s1) >> mismatch.txt
+  print v(vref_s2) >> mismatch.txt
+  print v(vref_s3) >> mismatch.txt
+  print v(vref_s4) >> mismatch.txt
+  print v(vref_s5) >> mismatch.txt
+  print v(vref_s6) >> mismatch.txt
+  print v(vref_s7) >> mismatch.txt
+  quit
+.endc
+.end

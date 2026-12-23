@@ -1,0 +1,208 @@
+# bgr-model — Python macromodel
+
+- **Engine:** `python`
+- **Generated:** 2026-12-23 18:13:38 UTC
+- **Output directory:** `python/`
+
+## Bench reports
+
+- [DROPOUT](DROPOUT_REPORT.md)
+- [LINE REG](LINE_REG_REPORT.md)
+- [LOAD REG](LOAD_REG_REPORT.md)
+- [MISMATCH](MISMATCH_REPORT.md)
+- [NOISE](NOISE_REPORT.md)
+- [PSRR](PSRR_REPORT.md)
+- [STABILITY](STABILITY_REPORT.md)
+- [STARTUP](STARTUP_REPORT.md)
+- [TEMP](TEMP_REPORT.md)
+- [TRIM](TRIM_REPORT.md)
+
+## Figures
+
+![Temperature coefficient (Tsividis curvature)](temp_sweep.svg)
+
+*Temperature coefficient (Tsividis curvature)*
+
+![DC line regulation](line_reg.svg)
+
+*DC line regulation*
+
+![DC load regulation](load_reg.svg)
+
+*DC load regulation*
+
+![Smooth dropout characterization](dropout_sweep.svg)
+
+*Smooth dropout characterization*
+
+![AC PSRR vs frequency](psrr.svg)
+
+*AC PSRR vs frequency*
+
+![Output noise spectrum](noise_spectrum.svg)
+
+*Output noise spectrum*
+
+![POR-gated startup transient](startup_waveform.svg)
+
+*POR-gated startup transient*
+
+![7-bit R3out digital trim curve](trim_sweep.svg)
+
+*7-bit R3out digital trim curve*
+
+![7-bit R3out trim INL / DNL](trim_linearity.svg)
+
+*7-bit R3out trim INL / DNL*
+
+![Feedback loop gain magnitude](stability_gain.svg)
+
+*Feedback loop gain magnitude*
+
+![Feedback loop unwrapped phase](stability_phase.svg)
+
+*Feedback loop unwrapped phase*
+
+![Monte Carlo mismatch histogram (pre vs post trim)](mismatch_hist.svg)
+
+*Monte Carlo mismatch histogram (pre vs post trim)*
+
+![Per-sample mismatch suppression](mismatch_samples.svg)
+
+*Per-sample mismatch suppression*
+
+## Cross-engine comparison
+
+See [COMPARE_REPORT.md](../COMPARE_REPORT.md) (default **0.1%** relative tolerance vs Python).
+
+## Combined metrics
+
+### Temp
+
+| Metric | Value |
+| --- | --- |
+| `curvature_span_v` | 0.00302751 |
+| `source` | python |
+| `tc_box_ppm_per_k` | 14.6894 |
+| `vref_at_t0_v` | 1.24997 |
+| `vref_max_v` | 1.24997 |
+| `vref_min_v` | 1.24695 |
+
+### Line
+
+| Metric | Value |
+| --- | --- |
+| `line_reg_ppm_per_v` | 800.016 |
+| `line_reg_v_per_v` | 0.001 |
+| `source` | python |
+| `vref_at_vdd_nom_v` | 1.24998 |
+
+### Load
+
+| Metric | Value |
+| --- | --- |
+| `load_reg_v_per_a` | 10 |
+| `r_out_measured_ohm` | 10 |
+| `source` | python |
+| `vref_no_load_v` | 1.24998 |
+
+### Dropout
+
+| Metric | Value |
+| --- | --- |
+| `dropout_v` | 0.361678 |
+| `source` | python |
+| `vdd_dropout_v` | 1.61165 |
+| `vref_nominal_v` | 1.24998 |
+
+### Psrr
+
+| Metric | Value |
+| --- | --- |
+| `psrr_1khz_db` | 56.9901 |
+| `psrr_1mhz_db` | 20.0432 |
+| `psrr_dc_db` | 60 |
+| `psrr_min_db` | 20.0004 |
+| `source` | python |
+
+### Noise
+
+| Metric | Value |
+| --- | --- |
+| `en_1hz_v_per_sqrt_hz` | 2.01556e-07 |
+| `en_white_v_per_sqrt_hz` | 2.50001e-08 |
+| `flicker_corner_hz` | 64.0509 |
+| `integrated_noise_v` | 7.90611e-05 |
+| `source` | python |
+
+### Startup
+
+| Metric | Value |
+| --- | --- |
+| `overshoot_v` | 0 |
+| `settled` | True |
+| `source` | python |
+| `t_por_release_s` | 2e-05 |
+| `t_settle_s` | 0.000345388 |
+| `vref_final_v` | 1.24989 |
+| `vref_target_v` | 1.24998 |
+
+### Trim
+
+| Metric | Value |
+| --- | --- |
+| `dnl_max_lsb` | 4.76099e-13 |
+| `inl_max_lsb` | 6.76805e-13 |
+| `is_monotonic` | True |
+| `num_codes` | 128 |
+| `source` | python |
+| `step_max_mv` | 0.984233 |
+| `step_mean_mv` | 0.984233 |
+| `step_min_mv` | 0.984233 |
+| `trim_bits` | 7 |
+| `trim_span_v` | 0.124998 |
+| `vref_center_v` | 1.24998 |
+| `vref_code0_v` | 1.18698 |
+| `vref_code_max_v` | 1.31198 |
+
+### Stability
+
+| Metric | Value |
+| --- | --- |
+| `f_180_hz` | 1.0608e+07 |
+| `gain_margin_db` | 19.4062 |
+| `is_stable` | True |
+| `loop_gain_dc_db` | 70 |
+| `phase_margin_deg` | 52.9179 |
+| `sign_convention` | return_ratio_neg_vret_over_vinj |
+| `source` | python |
+| `ugf_hz` | 2.69547e+06 |
+
+### Mismatch
+
+| Metric | Value |
+| --- | --- |
+| `max_abs_err_trimmed_mv` | 0.473588 |
+| `max_abs_err_untrimmed_mv` | 20.277 |
+| `mean_trimmed_v` | 1.24996 |
+| `mean_untrimmed_v` | 1.24913 |
+| `n_samples` | 32 |
+| `passes_sigma_gate` | True |
+| `passes_window_gate` | True |
+| `seed` | 42 |
+| `sigma_reduction_ratio` | 30.2836 |
+| `sigma_trimmed_mv` | 0.282289 |
+| `sigma_untrimmed_mv` | 8.54873 |
+| `source` | python |
+| `vref_target_v` | 1.24998 |
+| `within_3mv_trimmed` | 32 |
+| `within_3mv_untrimmed` | 9 |
+
+## Data files
+
+| File | Description |
+| --- | --- |
+| `bgr_metrics.json` | All scalar metrics |
+| `*.csv` | Bench sweep waveforms |
+| `logs/` | Simulator netlists, logs, and raw outputs |
+

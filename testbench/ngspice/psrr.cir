@@ -1,0 +1,57 @@
+* configurable_bgr ngspice AC PSRR (biproper + dropout slope, zero DC double-counting)
+.param T0_K=300.15
+.param K_OVER_Q=8.61733326215e-05
+.param VG0_V=1.185
+.param VBE0_V=0.65
+.param ETA=3.5
+.param ALPHA=1
+.param N_AREA=8
+.param PTAT_MULT=1
+.param M0=11.1325925778
+.param R1_TC=2e-05
+.param R2_TC=2.5e-05
+.param R3_TC=2.5e-05
+.param VOS_V=0.0001
+.param OUT_SCALE=1
+.param K_TRIM=1
+.param TRIM_MID=64
+.param TRIM_LSB=0.000787401574803
+.param TRIM_BOW=0
+.param VDD_NOM=3.3
+.param LINE_REG=0.001
+.param V_HEADROOM=0.35
+.param SIG_DO=0.02
+.param R_OUT=10
+.param IQ_A=3e-05
+.param IQ_TC=0
+.param IQ_OFF_A=5e-11
+.param TAU_START=5e-05
+.param V_INIT=0
+Vdd vdd 0 dc 3.3 ac 1
+Vddnom n_vddnom 0 dc 3.3
+Edvdd n_dvdd 0 vdd n_vddnom 1.0
+Rp1 n_dvdd n_lp1 1.0 noisy=0
+Cp1 n_lp1 0 1.59154943092e-06
+Es1_a n_s1 n_mid1 n_dvdd 0 100
+Es1_b n_mid1 0 n_lp1 0 -99
+Btk n_tk 0 V={ temper + 273.15 }
+Bvbe n_vbe 0 V={ VG0_V - (VG0_V - VBE0_V)*(V(n_tk)/T0_K) - (ETA - ALPHA)*K_OVER_Q*V(n_tk)*ln(V(n_tk)/T0_K) }
+Bm n_m 0 V={ PTAT_MULT * M0 * (1 + R2_TC*(V(n_tk) - T0_K)) / (1 + R1_TC*(V(n_tk) - T0_K)) }
+Bkout n_kout 0 V={ OUT_SCALE * (1 + R3_TC*(V(n_tk) - T0_K)) / (1 + R2_TC*(V(n_tk) - T0_K)) }
+Bvdc_core n_vdc_core 0 V={ V(n_kout)*K_TRIM*(V(n_vbe) + V(n_m)*K_OVER_Q*V(n_tk)*ln(N_AREA) + (1 + V(n_m))*VOS_V) + LINE_REG*V(n_dvdd) }
+Epsrr n_vdc n_vdc_core n_s1 n_dvdd 0.001
+Bxceil n_xceil 0 V={ V(vdd) - V_HEADROOM }
+Bvceil n_vceil 0 V={ 0.5*(V(n_xceil) + abs(V(n_xceil))) + SIG_DO*ln(1 + exp(-abs(V(n_xceil))/SIG_DO)) }
+Bdiff n_diff 0 V={ V(n_vdc) - V(n_vceil) }
+Bvlim n_int 0 V={ 0.5*(V(n_vdc) + V(n_vceil) - abs(V(n_diff))) - SIG_DO*ln(1 + exp(-abs(V(n_diff))/SIG_DO)) }
+Rout n_int vref 10 noisy=0
+Rload vref 0 1e12 noisy=0
+.options reltol=1e-7 abstol=1e-12 vntol=1e-9
+.temp 27
+.control
+  ac dec 10 1 10000000
+  set wr_singlescale
+  wrdata psrr.wrdata v(vref)
+  quit
+.endc
+.end

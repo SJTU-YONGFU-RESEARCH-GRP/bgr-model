@@ -1,0 +1,25 @@
+{
+  "pvt": {
+    "vref_nom_v": 1.2499753108508462,
+    "vref_min": 1.226714131999155,
+    "vref_max": 1.2672114927057136,
+    "worst_tc_ppm_per_k": 52.31060454454762,
+    "worst_tc_case": "FF@0.9xVDD",
+    "total_accuracy_pct": 1.8609310639789796,
+    "span_pct": 3.2398528478928483,
+    "num_cases": 15,
+    "corners": [
+      "TT",
+      "FF",
+      "SS",
+      "FS",
+      "SF"
+    ],
+    "vdd_scales": [
+      0.9,
+      1.0,
+      1.1
+    ],
+    "source": "python"
+  }
+}

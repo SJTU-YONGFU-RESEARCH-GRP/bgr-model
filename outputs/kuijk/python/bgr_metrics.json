@@ -1,0 +1,93 @@
+{
+  "temp": {
+    "vref_at_t0_v": 1.249974509423896,
+    "tc_box_ppm_per_k": 14.689370562208364,
+    "curvature_span_v": 0.0030275140698057257,
+    "vref_min_v": 1.2469474474203,
+    "vref_max_v": 1.2499749614901057,
+    "source": "python"
+  },
+  "line": {
+    "line_reg_v_per_v": 0.000999999999999486,
+    "line_reg_ppm_per_v": 800.015801367145,
+    "vref_at_vdd_nom_v": 1.2499753108508462,
+    "source": "python"
+  },
+  "load": {
+    "load_reg_v_per_a": 10.000000000000009,
+    "r_out_measured_ohm": 10.000000000000009,
+    "vref_no_load_v": 1.2499753108508462,
+    "source": "python"
+  },
+  "dropout": {
+    "vref_nominal_v": 1.2499753108508465,
+    "vdd_dropout_v": 1.6116529783009041,
+    "dropout_v": 0.3616776674500577,
+    "source": "python"
+  },
+  "psrr": {
+    "psrr_dc_db": 59.999995657491645,
+    "psrr_1khz_db": 56.99013431612882,
+    "psrr_1mhz_db": 20.043209394883775,
+    "psrr_min_db": 20.000434229339177,
+    "source": "python"
+  },
+  "noise": {
+    "en_1hz_v_per_sqrt_hz": 2.0155644370746373e-07,
+    "en_white_v_per_sqrt_hz": 2.5000079999871997e-08,
+    "flicker_corner_hz": 64.05085629061732,
+    "integrated_noise_v": 7.906105116331238e-05,
+    "source": "python"
+  },
+  "startup": {
+    "vref_target_v": 1.2499753108508462,
+    "vref_final_v": 1.2498906516023975,
+    "t_por_release_s": 2e-05,
+    "t_settle_s": 0.000345388198759714,
+    "settled": true,
+    "overshoot_v": 0.0,
+    "source": "python"
+  },
+  "trim": {
+    "trim_bits": 7,
+    "num_codes": 128,
+    "vref_code0_v": 1.1869844290441898,
+    "vref_center_v": 1.2499753108508462,
+    "vref_code_max_v": 1.3119819601292746,
+    "trim_span_v": 0.12499753108508482,
+    "step_mean_mv": 0.9842325282290144,
+    "step_min_mv": 0.9842325282285458,
+    "step_max_mv": 0.984232528229434,
+    "dnl_max_lsb": 4.76099057395918e-13,
+    "inl_max_lsb": 6.768053236095604e-13,
+    "is_monotonic": true,
+    "source": "python"
+  },
+  "stability": {
+    "loop_gain_dc_db": 69.99999565705713,
+    "ugf_hz": 2695472.6927605094,
+    "phase_margin_deg": 52.917918401893985,
+    "f_180_hz": 10607994.055665452,
+    "gain_margin_db": 19.406159287223755,
+    "is_stable": true,
+    "sign_convention": "return_ratio_neg_vret_over_vinj",
+    "source": "python"
+  },
+  "mismatch": {
+    "n_samples": 32,
+    "seed": 42,
+    "vref_target_v": 1.2499753108508462,
+    "mean_untrimmed_v": 1.249127021782512,
+    "mean_trimmed_v": 1.249961021801147,
+    "sigma_untrimmed_mv": 8.548734150872782,
+    "sigma_trimmed_mv": 0.28228939492688815,
+    "sigma_reduction_ratio": 30.283582396309544,
+    "max_abs_err_untrimmed_mv": 20.277014029984386,
+    "max_abs_err_trimmed_mv": 0.47358823743492984,
+    "within_3mv_untrimmed": 9,
+    "within_3mv_trimmed": 32,
+    "passes_sigma_gate": true,
+    "passes_window_gate": true,
+    "source": "python"
+  }
+}

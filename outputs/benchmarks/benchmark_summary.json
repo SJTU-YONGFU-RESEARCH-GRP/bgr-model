@@ -1,0 +1,921 @@
+{
+  "schema": "bgr_model.paper_benchmark_summary.v1",
+  "overall_passed": true,
+  "papers": {
+    "banba_jssc1999": {
+      "paper_id": "banba_jssc1999",
+      "short_name": "Banba et al. (JSSC 1999) \u2014 Sub-1-V CMOS BGR",
+      "citation": {
+        "authors": "H. Banba, H. Shiga, A. Umezawa, T. Miyaba, T. Tanzawa, S. Atsumi, and K. Sakui",
+        "title": "A CMOS Bandgap Reference Circuit with Sub-1-V Operation",
+        "journal": "IEEE Journal of Solid-State Circuits",
+        "volume": 34,
+        "number": 5,
+        "pages": "670-674",
+        "month": "May",
+        "year": 1999,
+        "doi": "10.1109/4.760378",
+        "process": "0.4 um n-well CMOS (substrate PNP)"
+      },
+      "published_specs": {
+        "vref_nom_v": 0.518,
+        "vdd_nom_v": 1.2,
+        "vdd_min_sim_v": 0.84,
+        "vdd_min_silicon_v": 1.0,
+        "published_measured_temp_range_c": [
+          27.0,
+          125.0
+        ],
+        "measured_variation_mv": 3.0,
+        "derived_box_tc_ppm_per_k": 59.0,
+        "iq_a": 2.2e-06,
+        "psrr_dc_db": 50.0,
+        "notes": "Current-mode sub-1-V BGR summing I_PTAT + I_CTAT into output resistor R3 (Vref = 518 mV at VDD = 1.2 V; simulated VDD_min = 0.84 V, silicon measured down to 1.0 V; max supply current 2.2 uA). Published silicon drift was ~3 mV over 27-125 C (derived box TC ~59 ppm/K across that span). Model target below evaluates the idealized 1st-order Tsividis curve over 0-100 C (~15-40 ppm/K).\n"
+      },
+      "topology": "banba",
+      "ptat_gain_mult": 1.0,
+      "effective_r2_over_r1": 11.046872730153549,
+      "curvature_comp_available": false,
+      "applied_p1_fields": [],
+      "filtered_p1_fields": [],
+      "engines_run": [
+        "python",
+        "ngspice",
+        "spectre"
+      ],
+      "metrics_by_engine": {
+        "python": {
+          "temp": {
+            "vref_at_t0_v": 0.5179997617001965,
+            "tc_box_ppm_per_k": 27.389576422688446,
+            "curvature_span_v": 0.0014177406504349843,
+            "vref_min_v": 0.5165820213683602,
+            "vref_max_v": 0.5179997620187952
+          },
+          "line": {
+            "line_reg_v_per_v": 0.0031622785641914953,
+            "line_reg_ppm_per_v": 6104.784300402736,
+            "vref_at_vdd_nom_v": 0.5180000485820404
+          },
+          "dropout": {
+            "vref_nominal_v": 0.5180000485820364,
+            "vdd_dropout_v": 0.8205761173617819,
+            "dropout_v": 0.3025760687797455
+          },
+          "psrr": {
+            "psrr_dc_db": 49.999995634949,
+            "psrr_1khz_db": 46.991436861820674,
+            "psrr_1mhz_db": 16.031439382856373,
+            "psrr_min_db": 16.020708441710727
+          },
+          "noise": {
+            "en_1hz_v_per_sqrt_hz": 3.5510561809129405e-07,
+            "en_white_v_per_sqrt_hz": 6.000010208324648e-08,
+            "flicker_corner_hz": 34.12757097772922,
+            "integrated_noise_v": 0.00018974189932747244
+          }
+        },
+        "ngspice": {
+          "temp": {
+            "vref_at_t0_v": 0.5179997617014,
+            "tc_box_ppm_per_k": 27.38957641808069,
+            "curvature_span_v": 0.00141774065019995,
+            "vref_min_v": 0.5165820213698,
+            "vref_max_v": 0.51799976202
+          },
+          "line": {
+            "line_reg_v_per_v": 0.0031622785642856,
+            "line_reg_ppm_per_v": 6104.784300569899,
+            "vref_at_vdd_nom_v": 0.5180000485832714
+          },
+          "dropout": {
+            "vref_nominal_v": 0.5180000485832819,
+            "vdd_dropout_v": 0.8205761173632864,
+            "dropout_v": 0.30257606878000454
+          },
+          "psrr": {
+            "psrr_dc_db": 49.99999563529094,
+            "psrr_1khz_db": 46.991436862161216,
+            "psrr_1mhz_db": 16.031439383199796,
+            "psrr_min_db": 16.0207084420546
+          },
+          "noise": {
+            "en_1hz_v_per_sqrt_hz": 3.551056163148e-07,
+            "en_white_v_per_sqrt_hz": 6.000009165104e-08,
+            "flicker_corner_hz": 34.12758307836803,
+            "integrated_noise_v": 0.00018974186633880687
+          }
+        },
+        "spectre": {
+          "temp": {
+            "vref_at_t0_v": 0.5179997616805166,
+            "tc_box_ppm_per_k": 27.38957641780711,
+            "curvature_span_v": 0.0014177406501286738,
+            "vref_min_v": 0.5165820213489901,
+            "vref_max_v": 0.5179997619991188
+          },
+          "line": {
+            "line_reg_v_per_v": 0.003162278564066992,
+            "line_reg_ppm_per_v": 6104.784300394317,
+            "vref_at_vdd_nom_v": 0.5180000485623605
+          },
+          "dropout": {
+            "vref_nominal_v": 0.5180000485623565,
+            "vdd_dropout_v": 0.8205761173619281,
+            "dropout_v": 0.30257606879957166
+          },
+          "psrr": {
+            "psrr_dc_db": 49.99999563529193,
+            "psrr_1khz_db": 46.991436862165806,
+            "psrr_1mhz_db": 16.031439383203722,
+            "psrr_min_db": 16.020708442058073
+          },
+          "noise": {
+            "en_1hz_v_per_sqrt_hz": 3.551056180770898e-07,
+            "en_white_v_per_sqrt_hz": 6.000010208084671e-08,
+            "flicker_corner_hz": 34.12757097772898,
+            "integrated_noise_v": 0.00018974189931988348
+          }
+        }
+      },
+      "gates": [
+        {
+          "name": "vref_at_t0_v",
+          "kind": "measurement",
+          "actual": 0.5179997617001965,
+          "limit": "0.5180 +/- 0.0050 V",
+          "passed": true,
+          "note": ""
+        },
+        {
+          "name": "tc_box_ppm_per_k",
+          "kind": "measurement",
+          "actual": 27.389576422688446,
+          "limit": "[15.0, 40.0] ppm/K",
+          "passed": true,
+          "note": "1st-order Tsividis curvature"
+        },
+        {
+          "name": "vdd_dropout_v",
+          "kind": "measurement",
+          "actual": 0.8205761173617819,
+          "limit": "<= 1.000 V",
+          "passed": true,
+          "note": ""
+        },
+        {
+          "name": "psrr_dc_db",
+          "kind": "measurement",
+          "actual": 49.999995634949,
+          "limit": ">= 45.0 dB",
+          "passed": true,
+          "note": ""
+        },
+        {
+          "name": "iq_a",
+          "kind": "config_check",
+          "actual": 2.2e-06,
+          "limit": "<= 3.000e-06 A",
+          "passed": true,
+          "note": "Configured quiescent current check"
+        }
+      ],
+      "parity": [
+        {
+          "metric": "temp.vref_at_t0_v",
+          "reference": 0.5179997617001965,
+          "values": {
+            "python": 0.5179997617001965,
+            "ngspice": 0.5179997617014,
+            "spectre": 0.5179997616805166
+          },
+          "max_rel_err": 3.799193511192316e-11,
+          "passed": true
+        },
+        {
+          "metric": "temp.tc_box_ppm_per_k",
+          "reference": 27.389576422688446,
+          "values": {
+            "python": 27.389576422688446,
+            "ngspice": 27.38957641808069,
+            "spectre": 27.38957641780711
+          },
+          "max_rel_err": 1.7821875551433255e-10,
+          "passed": true
+        },
+        {
+          "metric": "line.line_reg_v_per_v",
+          "reference": 0.0031622785641914953,
+          "values": {
+            "python": 0.0031622785641914953,
+            "ngspice": 0.0031622785642856,
+            "spectre": 0.003162278564066992
+          },
+          "max_rel_err": 3.9371380397992346e-11,
+          "passed": true
+        },
+        {
+          "metric": "line.vref_at_vdd_nom_v",
+          "reference": 0.5180000485820404,
+          "values": {
+            "python": 0.5180000485820404,
+            "ngspice": 0.5180000485832714,
+            "spectre": 0.5180000485623605
+          },
+          "max_rel_err": 3.7992128399754576e-11,
+          "passed": true
+        },
+        {
+          "metric": "dropout.vdd_dropout_v",
+          "reference": 0.8205761173617819,
+          "values": {
+            "python": 0.8205761173617819,
+            "ngspice": 0.8205761173632864,
+            "spectre": 0.8205761173619281
+          },
+          "max_rel_err": 1.833423114368134e-12,
+          "passed": true
+        },
+        {
+          "metric": "dropout.dropout_v",
+          "reference": 0.3025760687797455,
+          "values": {
+            "python": 0.3025760687797455,
+            "ngspice": 0.30257606878000454,
+            "spectre": 0.30257606879957166
+          },
+          "max_rel_err": 6.552448384007256e-11,
+          "passed": true
+        },
+        {
+          "metric": "psrr.psrr_dc_db",
+          "reference": 49.999995634949,
+          "values": {
+            "python": 49.999995634949,
+            "ngspice": 49.99999563529094,
+            "spectre": 49.99999563529193
+          },
+          "max_rel_err": 6.858585409959445e-12,
+          "passed": true
+        },
+        {
+          "metric": "psrr.psrr_1khz_db",
+          "reference": 46.991436861820674,
+          "values": {
+            "python": 46.991436861820674,
+            "ngspice": 46.991436862161216,
+            "spectre": 46.991436862165806
+          },
+          "max_rel_err": 7.344570544961655e-12,
+          "passed": true
+        },
+        {
+          "metric": "psrr.psrr_1mhz_db",
+          "reference": 16.031439382856373,
+          "values": {
+            "python": 16.031439382856373,
+            "ngspice": 16.031439383199796,
+            "spectre": 16.031439383203722
+          },
+          "max_rel_err": 2.1666726741191515e-11,
+          "passed": true
+        },
+        {
+          "metric": "noise.en_white_v_per_sqrt_hz",
+          "reference": 6.000010208324648e-08,
+          "values": {
+            "python": 6.000010208324648e-08,
+            "ngspice": 6.000009165104e-08,
+            "spectre": 6.000010208084671e-08
+          },
+          "max_rel_err": 1.738698122735144e-07,
+          "passed": true
+        },
+        {
+          "metric": "noise.integrated_noise_v",
+          "reference": 0.00018974189932747244,
+          "values": {
+            "python": 0.00018974189932747244,
+            "ngspice": 0.00018974186633880687,
+            "spectre": 0.00018974189931988348
+          },
+          "max_rel_err": 1.738607322965743e-07,
+          "passed": true
+        }
+      ],
+      "all_gates_passed": true,
+      "parity_status": "PASS",
+      "parity_passed": true,
+      "passed": true
+    },
+    "brokaw_jssc1974": {
+      "paper_id": "brokaw_jssc1974",
+      "short_name": "Brokaw (JSSC 1974) \u2014 Classic 2-BJT Brokaw Cell",
+      "citation": {
+        "authors": "A. P. Brokaw",
+        "title": "A Simple Three-Terminal IC Bandgap Reference",
+        "journal": "IEEE Journal of Solid-State Circuits",
+        "volume": "SC-9",
+        "number": 6,
+        "pages": "388-393",
+        "month": "December",
+        "year": 1974,
+        "doi": "10.1109/JSSC.1974.1050532",
+        "process": "Standard junction-isolated bipolar IC (AD580)"
+      },
+      "published_specs": {
+        "vref_nom_v": 1.205,
+        "vref_scaled_2v5_v": 2.5,
+        "vdd_nom_v": 5.0,
+        "vdd_min_v": 4.5,
+        "temp_range_c": [
+          -55.0,
+          125.0
+        ],
+        "tc_published_note": "No single scalar measured TC reported in 1974 paper",
+        "n_area_ratio": 8.0,
+        "ptat_gain_mult": 2.0,
+        "iq_a": 0.00015,
+        "psrr_dc_db": 65.0,
+        "notes": "Classic two-transistor Brokaw cell where equal collector currents of Q1 and Q2 (emitter area ratio N = 8) sum through shared tail resistor R2, yielding PTAT_GAIN_MULT = 2 and Vref_core = 1.205 V (scaled to 2.50 V in the AD580). Model target verifies the idealized 1st-order Tsividis curvature over -55..125 C (~12-25 ppm/K) separately from chip-grade specs.\n"
+      },
+      "topology": "brokaw",
+      "ptat_gain_mult": 2.0,
+      "effective_r2_over_r1": 5.391875925198115,
+      "curvature_comp_available": false,
+      "applied_p1_fields": [],
+      "filtered_p1_fields": [],
+      "engines_run": [
+        "python",
+        "ngspice",
+        "spectre"
+      ],
+      "metrics_by_engine": {
+        "python": {
+          "temp": {
+            "vref_at_t0_v": 1.204999389588479,
+            "tc_box_ppm_per_k": 16.14016303855347,
+            "curvature_span_v": 0.0034975419672784724,
+            "vref_min_v": 1.201502149804881,
+            "vref_max_v": 1.2049996917721595
+          },
+          "line": {
+            "line_reg_v_per_v": 0.0005623413251898413,
+            "line_reg_ppm_per_v": 466.6733793890177,
+            "vref_at_vdd_nom_v": 1.2049997922017208
+          },
+          "dropout": {
+            "vref_nominal_v": 1.2049997922017208,
+            "vdd_dropout_v": 2.423963962928454,
+            "dropout_v": 1.2189641707267331
+          },
+          "psrr": {
+            "psrr_dc_db": 64.99999565749165,
+            "psrr_1khz_db": 61.99013431612882,
+            "psrr_1mhz_db": 25.043209394883775,
+            "psrr_min_db": 25.000434229339177
+          },
+          "noise": {
+            "en_1hz_v_per_sqrt_hz": 2.0223748416156682e-07,
+            "en_white_v_per_sqrt_hz": 3.0000066666592594e-08,
+            "flicker_corner_hz": 44.5915738161567,
+            "integrated_noise_v": 9.487175309884337e-05
+          }
+        },
+        "ngspice": {
+          "temp": {
+            "vref_at_t0_v": 1.2049993895892,
+            "tc_box_ppm_per_k": 16.140163037261836,
+            "curvature_span_v": 0.0034975419670000285,
+            "vref_min_v": 1.201502149806,
+            "vref_max_v": 1.204999691773
+          },
+          "line": {
+            "line_reg_v_per_v": 0.0005623413249999931,
+            "line_reg_ppm_per_v": 466.6733792313594,
+            "vref_at_vdd_nom_v": 1.204999792202
+          },
+          "dropout": {
+            "vref_nominal_v": 1.2049997922023334,
+            "vdd_dropout_v": 2.4239639629283487,
+            "dropout_v": 1.2189641707260153
+          },
+          "psrr": {
+            "psrr_dc_db": 64.99999565753997,
+            "psrr_1khz_db": 61.99013431617489,
+            "psrr_1mhz_db": 25.04320939493228,
+            "psrr_min_db": 25.00043422938827
+          },
+          "noise": {
+            "en_1hz_v_per_sqrt_hz": 2.02237483387e-07,
+            "en_white_v_per_sqrt_hz": 3.00000614515e-08,
+            "flicker_corner_hz": 44.591589332340256,
+            "integrated_noise_v": 9.487173660783833e-05
+          }
+        },
+        "spectre": {
+          "temp": {
+            "vref_at_t0_v": 1.2049993895826563,
+            "tc_box_ppm_per_k": 16.140163038242008,
+            "curvature_span_v": 0.0034975419671940955,
+            "vref_min_v": 1.201502149799143,
+            "vref_max_v": 1.204999691766337
+          },
+          "line": {
+            "line_reg_v_per_v": 0.0005623413251869547,
+            "line_reg_ppm_per_v": 466.673379388877,
+            "vref_at_vdd_nom_v": 1.204999792195899
+          },
+          "dropout": {
+            "vref_nominal_v": 1.204999792195898,
+            "vdd_dropout_v": 2.423963962928485,
+            "dropout_v": 1.2189641707325871
+          },
+          "psrr": {
+            "psrr_dc_db": 64.99999565754035,
+            "psrr_1khz_db": 61.990134316174895,
+            "psrr_1mhz_db": 25.04320939492726,
+            "psrr_min_db": 25.00043422938266
+          },
+          "noise": {
+            "en_1hz_v_per_sqrt_hz": 2.022374841605556e-07,
+            "en_white_v_per_sqrt_hz": 3.00000666664426e-08,
+            "flicker_corner_hz": 44.591573816156746,
+            "integrated_noise_v": 9.487175309836903e-05
+          }
+        }
+      },
+      "gates": [
+        {
+          "name": "vref_at_t0_v",
+          "kind": "measurement",
+          "actual": 1.204999389588479,
+          "limit": "1.2050 +/- 0.0050 V",
+          "passed": true,
+          "note": ""
+        },
+        {
+          "name": "tc_box_ppm_per_k",
+          "kind": "measurement",
+          "actual": 16.14016303855347,
+          "limit": "[12.0, 25.0] ppm/K",
+          "passed": true,
+          "note": "1st-order Tsividis curvature"
+        },
+        {
+          "name": "vdd_dropout_v",
+          "kind": "measurement",
+          "actual": 2.423963962928454,
+          "limit": "<= 3.000 V",
+          "passed": true,
+          "note": ""
+        },
+        {
+          "name": "psrr_dc_db",
+          "kind": "measurement",
+          "actual": 64.99999565749165,
+          "limit": ">= 60.0 dB",
+          "passed": true,
+          "note": ""
+        },
+        {
+          "name": "ptat_gain_mult",
+          "kind": "config_check",
+          "actual": 2.0,
+          "limit": "== 2.0",
+          "passed": true,
+          "note": "Configured topology PTAT multiplier check"
+        }
+      ],
+      "parity": [
+        {
+          "metric": "temp.vref_at_t0_v",
+          "reference": 1.204999389588479,
+          "values": {
+            "python": 1.204999389588479,
+            "ngspice": 1.2049993895892,
+            "spectre": 1.2049993895826563
+          },
+          "max_rel_err": 4.832098443583118e-12,
+          "passed": true
+        },
+        {
+          "metric": "temp.tc_box_ppm_per_k",
+          "reference": 16.14016303855347,
+          "values": {
+            "python": 16.14016303855347,
+            "ngspice": 16.140163037261836,
+            "spectre": 16.140163038242008
+          },
+          "max_rel_err": 8.002615835543051e-11,
+          "passed": true
+        },
+        {
+          "metric": "line.line_reg_v_per_v",
+          "reference": 0.0005623413251898413,
+          "values": {
+            "python": 0.0005623413251898413,
+            "ngspice": 0.0005623413249999931,
+            "spectre": 0.0005623413251869547
+          },
+          "max_rel_err": 3.376030334366957e-10,
+          "passed": true
+        },
+        {
+          "metric": "line.vref_at_vdd_nom_v",
+          "reference": 1.2049997922017208,
+          "values": {
+            "python": 1.2049997922017208,
+            "ngspice": 1.204999792202,
+            "spectre": 1.204999792195899
+          },
+          "max_rel_err": 4.8313597514337245e-12,
+          "passed": true
+        },
+        {
+          "metric": "dropout.vdd_dropout_v",
+          "reference": 2.423963962928454,
+          "values": {
+            "python": 2.423963962928454,
+            "ngspice": 2.4239639629283487,
+            "spectre": 2.423963962928485
+          },
+          "max_rel_err": 4.342025885867982e-14,
+          "passed": true
+        },
+        {
+          "metric": "dropout.dropout_v",
+          "reference": 1.2189641707267331,
+          "values": {
+            "python": 1.2189641707267331,
+            "ngspice": 1.2189641707260153,
+            "spectre": 1.2189641707325871
+          },
+          "max_rel_err": 4.802424964429795e-12,
+          "passed": true
+        },
+        {
+          "metric": "psrr.psrr_dc_db",
+          "reference": 64.99999565749165,
+          "values": {
+            "python": 64.99999565749165,
+            "ngspice": 64.99999565753997,
+            "spectre": 64.99999565754035
+          },
+          "max_rel_err": 7.492400363473596e-13,
+          "passed": true
+        },
+        {
+          "metric": "psrr.psrr_1khz_db",
+          "reference": 61.99013431612882,
+          "values": {
+            "python": 61.99013431612882,
+            "ngspice": 61.99013431617489,
+            "spectre": 61.990134316174895
+          },
+          "max_rel_err": 7.433230613609684e-13,
+          "passed": true
+        },
+        {
+          "metric": "psrr.psrr_1mhz_db",
+          "reference": 25.043209394883775,
+          "values": {
+            "python": 25.043209394883775,
+            "ngspice": 25.04320939493228,
+            "spectre": 25.04320939492726
+          },
+          "max_rel_err": 1.9368603716811415e-12,
+          "passed": true
+        },
+        {
+          "metric": "noise.en_white_v_per_sqrt_hz",
+          "reference": 3.0000066666592594e-08,
+          "values": {
+            "python": 3.0000066666592594e-08,
+            "ngspice": 3.00000614515e-08,
+            "spectre": 3.00000666664426e-08
+          },
+          "max_rel_err": 1.7383603348248144e-07,
+          "passed": true
+        },
+        {
+          "metric": "noise.integrated_noise_v",
+          "reference": 9.487175309884337e-05,
+          "values": {
+            "python": 9.487175309884337e-05,
+            "ngspice": 9.487173660783833e-05,
+            "spectre": 9.487175309836903e-05
+          },
+          "max_rel_err": 1.7382418371988172e-07,
+          "passed": true
+        }
+      ],
+      "all_gates_passed": true,
+      "parity_status": "PASS",
+      "parity_passed": true,
+      "passed": true
+    },
+    "malcovati_jssc2001": {
+      "paper_id": "malcovati_jssc2001",
+      "short_name": "Malcovati et al. (JSSC 2001) \u2014 Curvature-Compensated 1-V BiCMOS BGR",
+      "citation": {
+        "authors": "P. Malcovati, F. Maloberti, C. Fiocchi, and M. Pruzzi",
+        "title": "Curvature-Compensated BiCMOS Bandgap with 1-V Supply Voltage",
+        "journal": "IEEE Journal of Solid-State Circuits",
+        "volume": 36,
+        "number": 7,
+        "pages": "1076-1081",
+        "month": "July",
+        "year": 2001,
+        "doi": "10.1109/4.933463",
+        "process": "0.8 um BiCMOS"
+      },
+      "published_specs": {
+        "vref_nom_v": 0.53,
+        "vdd_nom_v": 1.0,
+        "vdd_min_v": 0.95,
+        "temp_range_c": [
+          0.0,
+          80.0
+        ],
+        "tc_published_curv_comp_ppm_per_k": 7.5,
+        "iq_a": 9.2e-05,
+        "psrr_dc_db": 42.0,
+        "notes": "1-V curvature-compensated BiCMOS sub-bandgap reference (JSSC July 2001 abstract: Vref = 0.53 V at 1-V supply, 7.5 ppm/C over 0-80 C). Uses P1 2nd-order curvature compensation (curv_comp_gain = 0.60) and finite BJT beta_0 = 100 to match the published 0.530 V / ~7.5-8.0 ppm/K behavior.\n"
+      },
+      "topology": "banba",
+      "ptat_gain_mult": 1.0,
+      "effective_r2_over_r1": 10.80902528803945,
+      "curvature_comp_available": true,
+      "applied_p1_fields": [
+        "beta_0",
+        "curv_comp_gain",
+        "r1_tc2_ppm_per_k2",
+        "r2_tc2_ppm_per_k2",
+        "r3_tc2_ppm_per_k2"
+      ],
+      "filtered_p1_fields": [],
+      "engines_run": [
+        "python",
+        "ngspice",
+        "spectre"
+      ],
+      "metrics_by_engine": {
+        "python": {
+          "temp": {
+            "vref_at_t0_v": 0.5300018389010319,
+            "tc_box_ppm_per_k": 7.960516498686217,
+            "curvature_span_v": 0.0003374700423113275,
+            "vref_min_v": 0.5296643690152243,
+            "vref_max_v": 0.5300018390575356
+          },
+          "line": {
+            "line_reg_v_per_v": 0.00849050650110339,
+            "line_reg_ppm_per_v": 16019.764142954207,
+            "vref_at_vdd_nom_v": 0.5300019666542765
+          },
+          "dropout": {
+            "vref_nominal_v": 0.5300019666542765,
+            "vdd_dropout_v": 0.8820753816927929,
+            "dropout_v": 0.3520734150385164
+          },
+          "psrr": {
+            "psrr_dc_db": 41.643459285021024,
+            "psrr_1khz_db": 40.7428717515282,
+            "psrr_1mhz_db": 9.980232232556517,
+            "psrr_min_db": 9.952822533740369
+          },
+          "noise": {
+            "en_1hz_v_per_sqrt_hz": 2.5243811122728677e-07,
+            "en_white_v_per_sqrt_hz": 3.5000089285600406e-08,
+            "flicker_corner_hz": 51.070577319698735,
+            "integrated_noise_v": 0.00011068430368089616
+          }
+        },
+        "ngspice": {
+          "temp": {
+            "vref_at_t0_v": 0.53000183890095,
+            "tc_box_ppm_per_k": 7.960516510215377,
+            "curvature_span_v": 0.00033747004279993664,
+            "vref_min_v": 0.5296643690146,
+            "vref_max_v": 0.5300018390574
+          },
+          "line": {
+            "line_reg_v_per_v": 0.008490506503199935,
+            "line_reg_ppm_per_v": 16019.764146933408,
+            "vref_at_vdd_nom_v": 0.5300019666535
+          },
+          "dropout": {
+            "vref_nominal_v": 0.5300019666535,
+            "vdd_dropout_v": 0.8820753816918603,
+            "dropout_v": 0.3520734150383603
+          },
+          "psrr": {
+            "psrr_dc_db": 41.64345928525839,
+            "psrr_1khz_db": 40.742871751761626,
+            "psrr_1mhz_db": 9.98023223277788,
+            "psrr_min_db": 9.952822533960692
+          },
+          "noise": {
+            "en_1hz_v_per_sqrt_hz": 2.524381103774e-07,
+            "en_white_v_per_sqrt_hz": 3.500008320065e-08,
+            "flicker_corner_hz": 51.07059597241392,
+            "integrated_noise_v": 0.00011068428443933327
+          }
+        },
+        "spectre": {
+          "temp": {
+            "vref_at_t0_v": 0.530001838886881,
+            "tc_box_ppm_per_k": 7.9605165024296145,
+            "curvature_span_v": 0.00033747004246098555,
+            "vref_min_v": 0.5296643690009206,
+            "vref_max_v": 0.5300018390433816
+          },
+          "line": {
+            "line_reg_v_per_v": 0.008490506500855144,
+            "line_reg_ppm_per_v": 16019.764142913546,
+            "vref_at_vdd_nom_v": 0.5300019666401256
+          },
+          "dropout": {
+            "vref_nominal_v": 0.5300019666401256,
+            "vdd_dropout_v": 0.8820753816912442,
+            "dropout_v": 0.35207341505111867
+          },
+          "psrr": {
+            "psrr_dc_db": 41.64345928526209,
+            "psrr_1khz_db": 40.742871751764866,
+            "psrr_1mhz_db": 9.980232232774123,
+            "psrr_min_db": 9.952822533957967
+          },
+          "noise": {
+            "en_1hz_v_per_sqrt_hz": 2.524381112209758e-07,
+            "en_white_v_per_sqrt_hz": 3.500008928472555e-08,
+            "flicker_corner_hz": 51.070577319698735,
+            "integrated_noise_v": 0.00011068430367812953
+          }
+        }
+      },
+      "gates": [
+        {
+          "name": "vref_at_t0_v",
+          "kind": "measurement",
+          "actual": 0.5300018389010319,
+          "limit": "0.5300 +/- 0.0050 V",
+          "passed": true,
+          "note": ""
+        },
+        {
+          "name": "tc_box_ppm_per_k",
+          "kind": "measurement",
+          "actual": 7.960516498686217,
+          "limit": "[1.0, 10.5] ppm/K",
+          "passed": true,
+          "note": "P1 curvature compensation active"
+        },
+        {
+          "name": "vdd_dropout_v",
+          "kind": "measurement",
+          "actual": 0.8820753816927929,
+          "limit": "<= 0.960 V",
+          "passed": true,
+          "note": ""
+        },
+        {
+          "name": "psrr_dc_db",
+          "kind": "measurement",
+          "actual": 41.643459285021024,
+          "limit": ">= 40.0 dB",
+          "passed": true,
+          "note": ""
+        }
+      ],
+      "parity": [
+        {
+          "metric": "temp.vref_at_t0_v",
+          "reference": 0.5300018389010319,
+          "values": {
+            "python": 0.5300018389010319,
+            "ngspice": 0.53000183890095,
+            "spectre": 0.530001838886881
+          },
+          "max_rel_err": 2.6699723724005164e-11,
+          "passed": true
+        },
+        {
+          "metric": "temp.tc_box_ppm_per_k",
+          "reference": 7.960516498686217,
+          "values": {
+            "python": 7.960516498686217,
+            "ngspice": 7.960516510215377,
+            "spectre": 7.9605165024296145
+          },
+          "max_rel_err": 1.4482929406572757e-09,
+          "passed": true
+        },
+        {
+          "metric": "line.line_reg_v_per_v",
+          "reference": 0.00849050650110339,
+          "values": {
+            "python": 0.00849050650110339,
+            "ngspice": 0.008490506503199935,
+            "spectre": 0.008490506500855144
+          },
+          "max_rel_err": 2.469281614035261e-10,
+          "passed": true
+        },
+        {
+          "metric": "line.vref_at_vdd_nom_v",
+          "reference": 0.5300019666542765,
+          "values": {
+            "python": 0.5300019666542765,
+            "ngspice": 0.5300019666535,
+            "spectre": 0.5300019666401256
+          },
+          "max_rel_err": 2.6699717288224642e-11,
+          "passed": true
+        },
+        {
+          "metric": "dropout.vdd_dropout_v",
+          "reference": 0.8820753816927929,
+          "values": {
+            "python": 0.8820753816927929,
+            "ngspice": 0.8820753816918603,
+            "spectre": 0.8820753816912442
+          },
+          "max_rel_err": 1.7556890592248624e-12,
+          "passed": true
+        },
+        {
+          "metric": "dropout.dropout_v",
+          "reference": 0.3520734150385164,
+          "values": {
+            "python": 0.3520734150385164,
+            "ngspice": 0.3520734150383603,
+            "spectre": 0.35207341505111867
+          },
+          "max_rel_err": 3.579438843300322e-11,
+          "passed": true
+        },
+        {
+          "metric": "psrr.psrr_dc_db",
+          "reference": 41.643459285021024,
+          "values": {
+            "python": 41.643459285021024,
+            "ngspice": 41.64345928525839,
+            "spectre": 41.64345928526209
+          },
+          "max_rel_err": 5.788804246818169e-12,
+          "passed": true
+        },
+        {
+          "metric": "psrr.psrr_1khz_db",
+          "reference": 40.7428717515282,
+          "values": {
+            "python": 40.7428717515282,
+            "ngspice": 40.742871751761626,
+            "spectre": 40.742871751764866
+          },
+          "max_rel_err": 5.80880935124798e-12,
+          "passed": true
+        },
+        {
+          "metric": "psrr.psrr_1mhz_db",
+          "reference": 9.980232232556517,
+          "values": {
+            "python": 9.980232232556517,
+            "ngspice": 9.98023223277788,
+            "spectre": 9.980232232774123
+          },
+          "max_rel_err": 2.218009348285454e-11,
+          "passed": true
+        },
+        {
+          "metric": "noise.en_white_v_per_sqrt_hz",
+          "reference": 3.5000089285600406e-08,
+          "values": {
+            "python": 3.5000089285600406e-08,
+            "ngspice": 3.500008320065e-08,
+            "spectre": 3.500008928472555e-08
+          },
+          "max_rel_err": 1.7385528235692172e-07,
+          "passed": true
+        },
+        {
+          "metric": "noise.integrated_noise_v",
+          "reference": 0.00011068430368089616,
+          "values": {
+            "python": 0.00011068430368089616,
+            "ngspice": 0.00011068428443933327,
+            "spectre": 0.00011068430367812953
+          },
+          "max_rel_err": 1.738418389263312e-07,
+          "passed": true
+        }
+      ],
+      "all_gates_passed": true,
+      "parity_status": "PASS",
+      "parity_passed": true,
+      "passed": true
+    }
+  }
+}

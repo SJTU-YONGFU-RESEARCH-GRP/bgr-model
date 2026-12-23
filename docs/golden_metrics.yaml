@@ -1,0 +1,106 @@
+# Reference targets for Kuijk (1.25 V), Banba (0.6 V), and Brokaw (1.22 V) presets (v0.3.0)
+
+kuijk_1v25:
+  temp:
+    vref_at_t0_v: 1.2500
+    tc_box_ppm_per_k: 14.69
+  line:
+    line_reg_v_per_v: 0.001
+    vref_at_vdd_nom_v: 1.2500
+  load:
+    load_reg_v_per_a: 10.0
+  dropout:
+    vdd_dropout_v: 1.6117
+    dropout_v: 0.3617
+  psrr:
+    psrr_dc_db: 60.0
+    psrr_1khz_db: 56.99
+    psrr_1mhz_db: 20.04
+  noise:
+    en_white_v_per_sqrt_hz: 2.5e-8
+    flicker_corner_hz: 64.05
+    integrated_noise_v: 7.91e-5
+  startup:
+    vref_final_v: 1.2499
+    t_settle_s: 3.454e-4
+  trim:
+    trim_span_v: 0.1250
+    step_mean_mv: 0.9842
+  stability:
+    loop_gain_dc_db: 70.0
+    ugf_hz: 2.696e6
+    phase_margin_deg: 52.92
+    gain_margin_db: 19.41
+  mismatch:
+    sigma_untrimmed_mv: 8.549
+    sigma_trimmed_mv: 0.2823
+
+banba_0v6:
+  temp:
+    vref_at_t0_v: 0.6000
+    tc_box_ppm_per_k: 25.27
+  line:
+    line_reg_v_per_v: 0.001778
+    vref_at_vdd_nom_v: 0.6000
+  load:
+    load_reg_v_per_a: 20.0
+  dropout:
+    vdd_dropout_v: 1.1606
+    dropout_v: 0.5606
+  psrr:
+    psrr_dc_db: 55.0
+    psrr_1khz_db: 54.03
+    psrr_1mhz_db: 21.06
+  noise:
+    en_white_v_per_sqrt_hz: 2.0e-8
+    flicker_corner_hz: 56.44
+    integrated_noise_v: 6.33e-5
+  startup:
+    vref_final_v: 0.6000
+    t_settle_s: 3.454e-4
+  trim:
+    trim_span_v: 0.0600
+    step_mean_mv: 0.4724
+  stability:
+    loop_gain_dc_db: 66.0
+    ugf_hz: 1.719e6
+    phase_margin_deg: 53.66
+    gain_margin_db: 19.12
+  mismatch:
+    sigma_untrimmed_mv: 6.150
+    sigma_trimmed_mv: 0.1361
+
+brokaw_1v22:
+  temp:
+    vref_at_t0_v: 1.2231
+    tc_box_ppm_per_k: 13.62
+  line:
+    line_reg_v_per_v: 0.0007943
+    vref_at_vdd_nom_v: 1.2231
+  load:
+    load_reg_v_per_a: 8.0
+  dropout:
+    vdd_dropout_v: 1.6340
+    dropout_v: 0.4109
+  psrr:
+    psrr_dc_db: 62.0
+    psrr_1khz_db: 60.40
+    psrr_1mhz_db: 24.00
+  noise:
+    en_white_v_per_sqrt_hz: 2.2e-8
+    flicker_corner_hz: 67.12
+    integrated_noise_v: 6.96e-5
+  startup:
+    vref_final_v: 1.2231
+    t_settle_s: 3.109e-4
+  trim:
+    trim_span_v: 0.1223
+    step_mean_mv: 0.9631
+  stability:
+    loop_gain_dc_db: 68.0
+    ugf_hz: 2.650e6
+    phase_margin_deg: 56.67
+    gain_margin_db: 20.80
+  mismatch:
+    sigma_untrimmed_mv: 8.326
+    sigma_trimmed_mv: 0.2805

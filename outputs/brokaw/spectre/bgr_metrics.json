@@ -1,0 +1,93 @@
+{
+  "temp": {
+    "vref_at_t0_v": 1.2230840248531551,
+    "tc_box_ppm_per_k": 13.624782984149073,
+    "curvature_span_v": 0.0027478314353088784,
+    "vref_min_v": 1.220336602577481,
+    "vref_max_v": 1.22308443401279,
+    "source": "spectre"
+  },
+  "line": {
+    "line_reg_v_per_v": 0.000794328234716769,
+    "line_reg_ppm_per_v": 649.4466018017665,
+    "vref_at_vdd_nom_v": 1.223084750175081,
+    "source": "spectre"
+  },
+  "load": {
+    "load_reg_v_per_a": 8.000000000000007,
+    "r_out_measured_ohm": 8.000000000000007,
+    "vref_no_load_v": 1.223084750184866,
+    "source": "spectre"
+  },
+  "dropout": {
+    "vref_nominal_v": 1.223084750175081,
+    "vdd_dropout_v": 1.634007712207384,
+    "dropout_v": 0.41092296203230294,
+    "source": "spectre"
+  },
+  "psrr": {
+    "psrr_dc_db": 61.999998070176574,
+    "psrr_1khz_db": 60.403293154315,
+    "psrr_1mhz_db": 24.000282893992377,
+    "psrr_min_db": 23.938825501545004,
+    "source": "spectre"
+  },
+  "noise": {
+    "en_1hz_v_per_sqrt_hz": 1.813394606793399e-07,
+    "en_white_v_per_sqrt_hz": 2.200007363606442e-08,
+    "flicker_corner_hz": 67.11558609002923,
+    "integrated_noise_v": 6.957389143293164e-05,
+    "source": "spectre"
+  },
+  "startup": {
+    "vref_target_v": 1.2230847501851876,
+    "vref_final_v": 1.223056239461514,
+    "t_por_release_s": 2e-05,
+    "t_settle_s": 0.00031085411579493094,
+    "settled": true,
+    "overshoot_v": 0.0,
+    "source": "spectre"
+  },
+  "trim": {
+    "trim_bits": 7,
+    "num_codes": 128,
+    "vref_code0_v": 1.161448983237135,
+    "vref_center_v": 1.223084750175081,
+    "vref_code_max_v": 1.283757458254621,
+    "trim_span_v": 0.12230847501748587,
+    "step_mean_mv": 0.9630588584054006,
+    "step_min_mv": 0.9630588584048638,
+    "step_max_mv": 0.9630588584061961,
+    "dnl_max_lsb": 8.259922298723686e-13,
+    "inl_max_lsb": 1.1528091091581103e-12,
+    "is_monotonic": true,
+    "source": "spectre"
+  },
+  "stability": {
+    "loop_gain_dc_db": 67.99999698406697,
+    "ugf_hz": 2649914.3713084836,
+    "phase_margin_deg": 56.666196527807685,
+    "f_180_hz": 11833837.335231222,
+    "gain_margin_db": 20.79647776402843,
+    "is_stable": true,
+    "sign_convention": "return_ratio_neg_vret_over_vinj",
+    "source": "spectre"
+  },
+  "mismatch": {
+    "n_samples": 32,
+    "seed": 42,
+    "vref_target_v": 1.223084750175081,
+    "mean_untrimmed_v": 1.222263670599148,
+    "mean_trimmed_v": 1.223050259539769,
+    "sigma_untrimmed_mv": 8.326376468536626,
+    "sigma_trimmed_mv": 0.28049082921593926,
+    "sigma_reduction_ratio": 29.685022115737212,
+    "max_abs_err_untrimmed_mv": 19.766591014994894,
+    "max_abs_err_trimmed_mv": 0.46107517453397584,
+    "within_3mv_untrimmed": 9,
+    "within_3mv_trimmed": 32,
+    "passes_sigma_gate": true,
+    "passes_window_gate": true,
+    "source": "spectre"
+  }
+}

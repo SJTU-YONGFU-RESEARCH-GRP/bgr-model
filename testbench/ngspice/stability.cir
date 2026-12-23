@@ -1,0 +1,20 @@
+* configurable_bgr ngspice AC open-loop stability (Vret/Vinj = -T(s))
+Vinj vinj 0 dc 0 ac 1
+E1 n_s1_in 0 vinj 0 -3162.27766017
+R1 n_s1_in n_s1 1.0 noisy=0
+C1 n_s1 0 0.000159154943092
+E2 n_s2_in 0 n_s1 0 1.0
+R2 n_s2_in n_s2 1.0 noisy=0
+C2 n_s2 0 3.53677651315e-08
+E3 n_s3_in 0 n_s2 0 1.0
+R3 n_s3_in vret 1.0 noisy=0
+C3 vret 0 6.36619772368e-09
+Rload vret 0 1e12 noisy=0
+.temp 27
+.control
+  ac dec 20 1 100000000
+  set wr_singlescale
+  wrdata stability.wrdata v(vret)
+  quit
+.endc
+.end

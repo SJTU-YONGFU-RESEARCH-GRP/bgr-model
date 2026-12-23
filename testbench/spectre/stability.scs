@@ -1,0 +1,16 @@
+// configurable_bgr Spectre stability bench
+simulator lang=spectre
+global 0
+ahdl_include "../../veriloga/configurable_bgr.va"
+opts options temp=27 tnom=27
+Vinj (vinj 0) vsource dc=0 mag=1.0
+I_loop (vret vinj 0) configurable_bgr_loop
++ LOOP_GAIN_DC_DB=70
++ LOOP_P1_HZ=1000
++ LOOP_P2_HZ=4500000
++ LOOP_P3_HZ=25000000
++ LOOP_Z1_HZ=0
+Rload (vret 0) resistor r=1e12
+save vret
+saveOptions options save=selected
+ac1 ac start=1 stop=100000000 dec=20
