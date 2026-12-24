@@ -27,7 +27,7 @@ from bgr_model.mismatch import (
     generate_mismatch_draws,
     select_optimal_trim_code,
 )
-from bgr_model.noise import NoiseSimulationResult, build_noise_result
+from bgr_model.noise import NoiseSimulationResult, build_noise_result, resolve_physical_noise
 from bgr_model.psrr import PsrrSimulationResult, build_psrr_result, psrr_db_from_transfer
 from bgr_model.stability import (
     StabilityResult,
@@ -358,10 +358,157 @@ def render_stability_netlist(cfg: BgrConfig, *, wrdata_name: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_noise_netlist(cfg: BgrConfig, *, wrdata_name: str) -> str:
-    """Render a native ngspice ``.noise`` deck (thermal R + flicker r-model)."""
-    t_k = cfg.t0_k
+def _render_noise_branch(
+    *,
+    tag: str,
+    en_w: float,
+    en_f: float,
+    ef: float,
+    four_kt: float,
+    out_node: str,
+) -> list[str]:
+    """Emit an orthogonal thermal + flicker ngspice noise branch driving ``out_node``."""
+    lines: list[str] = []
+    w_node = f"n_{tag}_w"
+    f_node = f"n_{tag}_f"
+
+    has_w = en_w > 0.0
+    has_f = en_f > 0.0
+
+    if has_w and has_f:
+        r_total = (en_w * en_w) / four_kt
+        r_flk = min(1.0e-3, 0.01 * r_total)
+        r_white = max(r_total - r_flk, 1.0e-12)
+        kf_val = (en_f / r_flk) ** 2
+        lines.extend(
+            [
+                f"R{tag}_w {w_node} 0 {_fmt(r_white)}",
+                f".model rflk_{tag} r (kf={_fmt(kf_val)} af=2.0 ef={_fmt(ef)})",
+                f"Ibias_{tag} 0 {f_node} dc 1.0",
+                f"R{tag}_f {f_node} 0 {_fmt(r_flk)} rflk_{tag}",
+                f"E{tag}_sum1 {out_node}_1 0 {w_node} 0 1.0",
+                f"E{tag}_sum2 {out_node} {out_node}_1 {f_node} 0 1.0",
+            ]
+        )
+    elif has_w:
+        r_white = max((en_w * en_w) / four_kt, 1.0e-12)
+        lines.extend(
+            [
+                f"R{tag}_w {w_node} 0 {_fmt(r_white)}",
+                f"E{tag}_sum {out_node} 0 {w_node} 0 1.0",
+            ]
+        )
+    elif has_f:
+        r_flk = max(min(1.0e-3, 1.0e-12 * (en_f * en_f) / four_kt), 1.0e-15)
+        kf_val = (en_f / r_flk) ** 2
+        lines.extend(
+            [
+                f"R{tag}_w {w_node} 0 1.0 noisy=0",
+                f".model rflk_{tag} r (kf={_fmt(kf_val)} af=2.0 ef={_fmt(ef)})",
+                f"Ibias_{tag} 0 {f_node} dc 1.0",
+                f"R{tag}_f {f_node} 0 {_fmt(r_flk)} rflk_{tag}",
+                f"E{tag}_sum1 {out_node}_1 0 {w_node} 0 1.0",
+                f"E{tag}_sum2 {out_node} {out_node}_1 {f_node} 0 1.0",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                f"R{tag}_w {w_node} 0 1.0 noisy=0",
+                f"E{tag}_sum {out_node} 0 {w_node} 0 1.0",
+            ]
+        )
+    return lines
+
+
+def render_noise_netlist(
+    cfg: BgrConfig,
+    *,
+    wrdata_name: str,
+    temp_c: float | None = None,
+) -> str:
+    """Render a native ngspice ``.noise`` deck (behavioral or two-path physical)."""
+    temp_op = cfg.t0_c if temp_c is None else float(temp_c)
+    t_k = temp_op + 273.15
     four_kt = 4.0 * _BOLTZMANN_K * t_k
+
+    if cfg.noise.is_physical:
+        bd = resolve_physical_noise(cfg, temp_c=temp_op)
+        ef = cfg.noise.en_flicker_ef
+
+        if cfg.noise.enabled:
+            loop_lines = _render_noise_branch(
+                tag="loop",
+                en_w=bd["en_loop_white_v_per_sqrt_hz"],
+                en_f=bd["en_loop_flicker_1hz_v_per_sqrt_hz"],
+                ef=ef,
+                four_kt=four_kt,
+                out_node="n_loop_sum",
+            )
+            dir_lines = _render_noise_branch(
+                tag="dir",
+                en_w=bd["en_direct_white_v_per_sqrt_hz"],
+                en_f=bd["en_direct_flicker_1hz_v_per_sqrt_hz"],
+                ef=ef,
+                four_kt=four_kt,
+                out_node="n_dir_sum",
+            )
+        else:
+            loop_lines = _render_noise_branch(
+                tag="loop",
+                en_w=0.0,
+                en_f=0.0,
+                ef=ef,
+                four_kt=four_kt,
+                out_node="n_loop_sum",
+            )
+            dir_lines = _render_noise_branch(
+                tag="dir",
+                en_w=0.0,
+                en_f=0.0,
+                ef=ef,
+                four_kt=four_kt,
+                out_node="n_dir_sum",
+            )
+
+        c_loop_lp = 1.0 / (2.0 * math.pi * max(bd["loop_bw_hz"], 1.0e-30))
+        loop_block = "\n".join(loop_lines)
+        dir_block = "\n".join(dir_lines)
+
+        lp_block = ""
+        src_node = "n_sum"
+        if cfg.noise.en_lp_pole_hz > 0.0:
+            c_lp = 1.0 / (2.0 * math.pi * cfg.noise.en_lp_pole_hz)
+            lp_block = f"Rlp n_sum n_lp 1.0 noisy=0\nClp n_lp 0 {_fmt(c_lp)}\n"
+            src_node = "n_lp"
+
+        return f"""* configurable_bgr ngspice native two-path physical output noise bench
+Vin n_in 0 dc 0 ac 1
+Rin n_in 0 1e6 noisy=0
+* Loop-bandwidth-filtered noise path (op-amp, R1, Q1/Q2, mirror)
+{loop_block}
+Rloop_lp n_loop_sum n_loop_lp 1.0 noisy=0
+Cloop_lp n_loop_lp 0 {_fmt(c_loop_lp)}
+* Direct unfiltered noise path (R2/R3out, Q3)
+{dir_block}
+* Orthogonal summation of loop and direct paths
+Esum1 n_sum1 0 n_loop_lp 0 1.0
+Esum2 n_sum n_sum1 n_dir_sum 0 1.0
+{lp_block}Eout n_int 0 {src_node} 0 1.0
+Rout n_int vref {_fmt(cfg.r_out_ohm)} noisy=0
+Rload vref 0 1e12 noisy=0
+.temp {_fmt(temp_op)}
+.control
+  set numdgt=12
+  noise v(vref) Vin dec {int(cfg.sweep.points_per_decade)} {_fmt(cfg.sweep.f_start_hz)} {_fmt(cfg.sweep.f_stop_hz)}
+  setplot noise1
+  set wr_singlescale
+  wrdata {wrdata_name} onoise_spectrum
+  quit
+.endc
+.end
+"""
+
     r_flk = 1.0e-3
     if cfg.noise.enabled:
         en_w = cfg.noise.en_white_v_per_sqrt_hz
@@ -400,7 +547,7 @@ Esum2 n_sum n_sum1 n_flk 0 1.0
 {lp_block}Eout n_int 0 {src_node} 0 1.0
 Rout n_int vref {_fmt(cfg.r_out_ohm)} noisy=0
 Rload vref 0 1e12 noisy=0
-.temp {_fmt(cfg.t0_c)}
+.temp {_fmt(temp_op)}
 .control
   set numdgt=12
   noise v(vref) Vin dec {int(cfg.sweep.points_per_decade)} {_fmt(cfg.sweep.f_start_hz)} {_fmt(cfg.sweep.f_stop_hz)}
@@ -708,18 +855,34 @@ def simulate_psrr_ngspice(
     return build_psrr_result(freq_hz, psrr_db_from_transfer(vref_ac), source="ngspice")
 
 
-def simulate_noise_ngspice(cfg: BgrConfig, output_dir: Path) -> NoiseSimulationResult:
+def simulate_noise_ngspice(
+    cfg: BgrConfig,
+    output_dir: Path,
+    *,
+    temp_c: float | None = None,
+) -> NoiseSimulationResult:
     """Run native ngspice ``.noise`` analysis and parse ``noise.wrdata``."""
     work_dir = output_dir / "logs" / "ngspice"
     wrdata_name = "noise.wrdata"
-    netlist = render_noise_netlist(cfg, wrdata_name=wrdata_name)
+    netlist = render_noise_netlist(cfg, wrdata_name=wrdata_name, temp_c=temp_c)
     wrdata_path, _ = run_ngspice_netlist(
         netlist, work_dir=work_dir, stem="noise", wrdata_name=wrdata_name
     )
     freq_hz, en = read_ngspice_wrdata_real(wrdata_path)
     if not cfg.noise.enabled:
         en = np.zeros_like(en)
-    return build_noise_result(freq_hz, en, source="ngspice")
+    if cfg.noise.is_physical:
+        temp_op = cfg.t0_c if temp_c is None else float(temp_c)
+        bd = resolve_physical_noise(cfg, temp_c=temp_op)
+        return build_noise_result(
+            freq_hz, en, source="ngspice", has_hf_rolloff=True, breakdown=bd
+        )
+    return build_noise_result(
+        freq_hz,
+        en,
+        source="ngspice",
+        has_hf_rolloff=cfg.noise.en_lp_pole_hz > 0.0,
+    )
 
 
 def simulate_startup_ngspice(cfg: BgrConfig, output_dir: Path) -> StartupResult:

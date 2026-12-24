@@ -1,0 +1,31 @@
+* configurable_bgr ngspice native two-path physical output noise bench
+Vin n_in 0 dc 0 ac 1
+Rin n_in 0 1e6 noisy=0
+* Loop-bandwidth-filtered noise path (op-amp, R1, Q1/Q2, mirror)
+Rloop_w n_loop_w 0 4696607.25893
+.model rflk_loop r (kf=1.4719980266e-06 af=2.0 ef=1)
+Ibias_loop 0 n_loop_f dc 1.0
+Rloop_f n_loop_f 0 0.001 rflk_loop
+Eloop_sum1 n_loop_sum_1 0 n_loop_w 0 1.0
+Eloop_sum2 n_loop_sum n_loop_sum_1 n_loop_f 0 1.0
+Rloop_lp n_loop_sum n_loop_lp 1.0 noisy=0
+Cloop_lp n_loop_lp 0 5.03292121045e-08
+* Direct unfiltered noise path (R2/R3out, Q3)
+Rdir_w n_dir_w 0 199587.350531
+Edir_sum n_dir_sum 0 n_dir_w 0 1.0
+* Orthogonal summation of loop and direct paths
+Esum1 n_sum1 0 n_loop_lp 0 1.0
+Esum2 n_sum n_sum1 n_dir_sum 0 1.0
+Eout n_int 0 n_sum 0 1.0
+Rout n_int vref 10 noisy=0
+Rload vref 0 1e12 noisy=0
+.temp 27
+.control
+  set numdgt=12
+  noise v(vref) Vin dec 10 1 10000000
+  setplot noise1
+  set wr_singlescale
+  wrdata noise_physical.wrdata onoise_spectrum
+  quit
+.endc
+.end
