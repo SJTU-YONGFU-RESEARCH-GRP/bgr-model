@@ -30,7 +30,13 @@ from bgr_model.mismatch import (
     generate_mismatch_draws,
     select_optimal_trim_code,
 )
-from bgr_model.noise import NoiseSimulationResult, build_noise_result
+from bgr_model.noise import (
+    NoiseSimulationResult,
+    build_noise_result,
+    noise_topology_mode,
+    resolve_noise_loop_bw_hz,
+    resolve_physical_noise,
+)
 from bgr_model.psrr import PsrrSimulationResult, build_psrr_result, psrr_db_from_transfer
 from bgr_model.stability import (
     StabilityResult,
@@ -138,6 +144,7 @@ def _instance_param_block(
     ]
     if include_ibias:
         lines.append(f"+ IBIAS_PTAT_FRAC={_fmt(cfg.ibias_ptat_frac)}")
+    noise = cfg.noise
     lines.extend(
         [
             f"+ VOS_V={_fmt(cfg.vos_v)}",
@@ -160,11 +167,23 @@ def _instance_param_block(
             f"+ IQ_OFF_A={_fmt(cfg.iq_off_a)}",
             f"+ TAU_START_S={_fmt(cfg.tau_start_s)}",
             f"+ V_INIT_V={_fmt(cfg.v_init_v)}",
-            f"+ EN_WHITE_V_PER_SQRT_HZ={_fmt(cfg.noise.en_white_v_per_sqrt_hz)}",
-            f"+ EN_FLICKER_1HZ_V_PER_SQRT_HZ={_fmt(cfg.noise.en_flicker_1hz_v_per_sqrt_hz)}",
-            f"+ EN_FLICKER_EF={_fmt(cfg.noise.en_flicker_ef)}",
-            f"+ EN_LP_POLE_HZ={_fmt(cfg.noise.en_lp_pole_hz)}",
-            f"+ ENABLE_NOISE={1.0 if cfg.noise.enabled else 0.0}",
+            f"+ EN_WHITE_V_PER_SQRT_HZ={_fmt(noise.en_white_v_per_sqrt_hz)}",
+            f"+ EN_FLICKER_1HZ_V_PER_SQRT_HZ={_fmt(noise.en_flicker_1hz_v_per_sqrt_hz)}",
+            f"+ EN_FLICKER_EF={_fmt(noise.en_flicker_ef)}",
+            f"+ EN_LP_POLE_HZ={_fmt(noise.en_lp_pole_hz)}",
+            f"+ ENABLE_NOISE={1.0 if noise.enabled else 0.0}",
+            f"+ NOISE_MODE={1 if noise.is_physical else 0}",
+            f"+ NOISE_TOPO_MODE={noise_topology_mode(cfg)}",
+            f"+ EN_OP_WHITE_V_PER_SQRT_HZ={_fmt(noise.opamp_en_white_v_per_sqrt_hz)}",
+            f"+ EN_OP_FLICKER_1HZ_V_PER_SQRT_HZ={_fmt(noise.opamp_en_flicker_1hz_v_per_sqrt_hz)}",
+            f"+ R1_OHM={_fmt(noise.r1_ohm or 0.0)}",
+            f"+ BJT_RB_OHM={_fmt(noise.bjt_rb_ohm)}",
+            f"+ EN_MIRROR_WHITE_V_PER_SQRT_HZ={_fmt(noise.mirror_en_white_v_per_sqrt_hz)}",
+            (
+                "+ EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ="
+                f"{_fmt(noise.mirror_en_flicker_1hz_v_per_sqrt_hz)}"
+            ),
+            f"+ NOISE_LOOP_BW_HZ={_fmt(resolve_noise_loop_bw_hz(cfg))}",
         ]
     )
     return "\n".join(lines)
@@ -574,16 +593,29 @@ def simulate_psrr_spectre(
     return build_psrr_result(freq_hz, psrr_db_from_transfer(vref_ac), source="spectre")
 
 
-def simulate_noise_spectre(cfg: BgrConfig, output_dir: Path) -> NoiseSimulationResult:
+def simulate_noise_spectre(
+    cfg: BgrConfig,
+    output_dir: Path,
+    *,
+    temp_c: float | None = None,
+) -> NoiseSimulationResult:
     """Run Spectre Verilog-A noise sweep and parse ``noise1.noise``."""
     work_dir = output_dir / "logs" / "spectre"
-    deck = render_spectre_deck(cfg, bench="noise")
+    deck = render_spectre_deck(cfg, bench="noise", temp_c=temp_c)
     raw_dir, _ = run_spectre_deck(deck, work_dir=work_dir, stem="noise")
     psf = _resolve_psf_file(raw_dir, ("noise1.noise", "noise1.noi"))
     freq_hz, en = extract_psf_real_trace(psf, sweep_key="freq", signal_key="out")
     if not cfg.noise.enabled:
         en = np.zeros_like(en)
-    return build_noise_result(freq_hz, en, source="spectre")
+    has_hf_rolloff = cfg.noise.is_physical or cfg.noise.en_lp_pole_hz > 0.0
+    breakdown = resolve_physical_noise(cfg, temp_c=temp_c) if cfg.noise.is_physical else None
+    return build_noise_result(
+        freq_hz,
+        en,
+        source="spectre",
+        has_hf_rolloff=has_hf_rolloff,
+        breakdown=breakdown,
+    )
 
 
 def simulate_startup_spectre(cfg: BgrConfig, output_dir: Path) -> StartupResult:
@@ -659,7 +691,7 @@ def simulate_stability_spectre(cfg: BgrConfig, output_dir: Path) -> StabilityRes
 
 
 def simulate_ibias_sweep_spectre(cfg: BgrConfig, output_dir: Path) -> IbiasSweepResult:
-    """Run Spectre Verilog-A 6-pin ``configurable_bgr_ibias`` sweep and parse ``Vref`` & ``IBIAS``."""
+    """Run Spectre Verilog-A 6-pin ``configurable_bgr_ibias`` sweep for ``Vref`` & ``IBIAS``."""
     work_dir = output_dir / "logs" / "spectre"
     deck = render_spectre_deck(cfg, bench="ibias_sweep")
     raw_dir, _ = run_spectre_deck(deck, work_dir=work_dir, stem="ibias_sweep")

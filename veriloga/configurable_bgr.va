@@ -27,7 +27,9 @@
 //            = 1 / (1 + s/wp)                        [if PSRR_ZERO_HZ <= 0]
 //   Vline_ac = psrr_linear * (F(s) - 1) * (Vdd - VDD_NOM_V)
 //
-// Output noise: ground-referenced internal node n_noi (white + flicker, optional LP pole).
+// Output noise: ground-referenced internal node n_noi with behavioral mode (NOISE_MODE=0)
+// or two-path physical device-level noise mode (NOISE_MODE=1: loop-filtered n_noi_loop_lp
+// + direct n_noi_dir), followed by optional external output LP pole n_noi_lp.
 // Output resistance: noiseless series conductance 1/R_OUT_OHM from n_int to vref.
 //
 // Companion stability module: configurable_bgr_loop(vret, vinj, vss)
@@ -47,13 +49,20 @@
     R_OUT_OHM, IQ_A, IQ_TC_A_PER_C, IQ_OFF_A,
     TAU_START_S, V_INIT_V,
     EN_WHITE_V_PER_SQRT_HZ, EN_FLICKER_1HZ_V_PER_SQRT_HZ, EN_FLICKER_EF,
-    EN_LP_POLE_HZ, ENABLE_NOISE} *)
+    EN_LP_POLE_HZ, ENABLE_NOISE,
+    NOISE_MODE, NOISE_TOPO_MODE, EN_OP_WHITE_V_PER_SQRT_HZ,
+    EN_OP_FLICKER_1HZ_V_PER_SQRT_HZ, R1_OHM, BJT_RB_OHM,
+    EN_MIRROR_WHITE_V_PER_SQRT_HZ, EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ,
+    NOISE_LOOP_BW_HZ} *)
 module configurable_bgr(vref, vdd, vss, en, por);
 
     output vref;
     input vdd, vss, en, por;
     electrical vref, vdd, vss, en, por;
     electrical n_start;
+    electrical n_noi_loop;
+    electrical n_noi_loop_lp;
+    electrical n_noi_dir;
     electrical n_noi;
     electrical n_noi_lp;
     electrical n_int;
@@ -109,14 +118,25 @@ module configurable_bgr(vref, vdd, vss, en, por);
     parameter real TAU_START_S = 50.0e-6;
     parameter real V_INIT_V = 0.0;
 
-    // Output-referred noise
+    // Output-referred noise (behavioral and two-path physical)
     parameter real EN_WHITE_V_PER_SQRT_HZ = 25.0e-9;
     parameter real EN_FLICKER_1HZ_V_PER_SQRT_HZ = 200.0e-9;
     parameter real EN_FLICKER_EF = 1.0;
     parameter real EN_LP_POLE_HZ = 0.0;
     parameter real ENABLE_NOISE = 1.0;
+    parameter integer NOISE_MODE = 0;
+    parameter integer NOISE_TOPO_MODE = 0;
+    parameter real EN_OP_WHITE_V_PER_SQRT_HZ = 12.0e-9;
+    parameter real EN_OP_FLICKER_1HZ_V_PER_SQRT_HZ = 100.0e-9;
+    parameter real R1_OHM = 0.0;
+    parameter real BJT_RB_OHM = 100.0;
+    parameter real EN_MIRROR_WHITE_V_PER_SQRT_HZ = 0.0;
+    parameter real EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ = 0.0;
+    parameter real NOISE_LOOP_BW_HZ = 0.0;
 
-    localparam real K_OVER_Q = 1.380649e-23 / 1.602176634e-19;
+    localparam real BOLTZMANN_K = 1.380649e-23;
+    localparam real ELECTRON_Q = 1.602176634e-19;
+    localparam real K_OVER_Q = BOLTZMANN_K / ELECTRON_Q;
 
     real t_k;
     real t0_k;
@@ -164,6 +184,35 @@ module configurable_bgr(vref, vdd, vss, en, por);
     real lp_n[0:1];
     real lp_d[0:1];
     real v_noi_lp_val;
+    real r1_t0;
+    real r1_t;
+    real r2_t;
+    real k_scale;
+    real r3_t;
+    real i_ptat_n;
+    real re_t;
+    real four_kt;
+    real s_ib_shot;
+    real s_bjt_u;
+    real g0;
+    real g1;
+    real g_op;
+    real s_op_w;
+    real s_op_f;
+    real s_r1;
+    real s_q12;
+    real s_q3;
+    real s_rout;
+    real s_mir_w;
+    real s_mir_f;
+    real s_loop_w;
+    real s_loop_f;
+    real s_dir_w;
+    real s_dir_f;
+    real loop_lp_w;
+    real loop_lp_n[0:1];
+    real loop_lp_d[0:1];
+    real v_noi_loop_lp_val;
     real iq_active;
     real iq_now;
     real r_out_eff;
@@ -256,8 +305,72 @@ module configurable_bgr(vref, vdd, vss, en, por);
             v_line_ac = psrr_linear * (v_ps_s1 - delta_vdd);
         end
 
-        // 7. Ground-referenced voltage noise node n_noi with optional 1st-order LP pole
-        if (ENABLE_NOISE > 0.5) begin
+        // 7. Ground-referenced voltage noise node n_noi (behavioral or two-path physical)
+        r1_t0 = (R1_OHM > 0.0)
+              ? R1_OHM
+              : (K_OVER_Q * t0_k * ln(N_AREA_RATIO) / max(I_BRANCH_A, 1.0e-18));
+        r1_t = r1_t0 * r1_fac;
+        r2_t = r1_t0 * R2_OVER_R1 * r2_fac;
+        k_scale = k_out_t * k_trim;
+        r3_t = r2_t * k_scale;
+        i_ptat_n = max(I_BRANCH_A * (t_k / t0_k) / r1_fac, 1.0e-18);
+        re_t = (K_OVER_Q * t_k) / i_ptat_n;
+        four_kt = 4.0 * BOLTZMANN_K * t_k;
+        s_ib_shot = (BETA_0 > 0.0)
+                  ? (2.0 * ELECTRON_Q * (i_ptat_n / beta_t) * BJT_RB_OHM * BJT_RB_OHM)
+                  : 0.0;
+        s_bjt_u = 2.0 * BOLTZMANN_K * t_k * re_t + four_kt * BJT_RB_OHM + s_ib_shot;
+        g0 = k_scale * m_t;
+        g1 = k_scale * (1.0 + m_t);
+        g_op = (NOISE_TOPO_MODE == 2) ? g0 : g1;
+
+        s_op_w = g_op * g_op * EN_OP_WHITE_V_PER_SQRT_HZ * EN_OP_WHITE_V_PER_SQRT_HZ;
+        s_op_f = g_op * g_op * EN_OP_FLICKER_1HZ_V_PER_SQRT_HZ * EN_OP_FLICKER_1HZ_V_PER_SQRT_HZ;
+        s_r1 = g0 * g0 * four_kt * r1_t;
+        if (NOISE_TOPO_MODE == 2) begin
+            s_q12 = (2.0 * g0 * g0) * s_bjt_u;
+            s_q3 = k_scale * k_scale * s_bjt_u;
+            s_rout = k_scale * k_scale * four_kt * r2_t;
+        end else if (NOISE_TOPO_MODE == 1) begin
+            s_q12 = (g1 * g1 + g0 * g0) * s_bjt_u;
+            s_q3 = 0.0;
+            s_rout = k_scale * k_scale * four_kt * r2_t + four_kt * r3_t;
+        end else begin
+            s_q12 = (g1 * g1 + g0 * g0) * s_bjt_u;
+            s_q3 = 0.0;
+            s_rout = k_scale * k_scale * four_kt * r2_t;
+        end
+        s_mir_w = g0 * g0 * EN_MIRROR_WHITE_V_PER_SQRT_HZ * EN_MIRROR_WHITE_V_PER_SQRT_HZ;
+        s_mir_f = g0 * g0 * EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ * EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ;
+
+        if (ENABLE_NOISE > 0.5 && NOISE_MODE == 1) begin
+            s_loop_w = max(s_op_w + s_r1 + s_q12 + s_mir_w, 0.0);
+            s_loop_f = max(s_op_f + s_mir_f, 0.0);
+            s_dir_w = max(s_rout + s_q3, 0.0);
+            s_dir_f = 0.0;
+        end else begin
+            s_loop_w = 0.0;
+            s_loop_f = 0.0;
+            s_dir_w = 0.0;
+            s_dir_f = 0.0;
+        end
+
+        V(n_noi_loop, vss) <+ white_noise(s_loop_w, "phys_loop_white")
+                            + flicker_noise(s_loop_f, EN_FLICKER_EF, "phys_loop_flicker");
+        V(n_noi_dir, vss) <+ white_noise(s_dir_w, "phys_dir_white")
+                           + flicker_noise(s_dir_f, EN_FLICKER_EF, "phys_dir_flicker");
+
+        loop_lp_w = 2.0 * `M_PI * max(NOISE_LOOP_BW_HZ, 1.0);
+        loop_lp_n[0] = loop_lp_w;
+        loop_lp_n[1] = 0.0;
+        loop_lp_d[0] = loop_lp_w;
+        loop_lp_d[1] = 1.0;
+        v_noi_loop_lp_val = laplace_nd(V(n_noi_loop, vss), loop_lp_n, loop_lp_d);
+        V(n_noi_loop_lp, vss) <+ (NOISE_LOOP_BW_HZ > 0.0) ? v_noi_loop_lp_val : V(n_noi_loop, vss);
+
+        if (NOISE_MODE == 1) begin
+            V(n_noi, vss) <+ V(n_noi_loop_lp, vss) + V(n_noi_dir, vss);
+        end else if (ENABLE_NOISE > 0.5) begin
             V(n_noi, vss) <+ white_noise(EN_WHITE_V_PER_SQRT_HZ * EN_WHITE_V_PER_SQRT_HZ, "thermal")
                            + flicker_noise(
                                  EN_FLICKER_1HZ_V_PER_SQRT_HZ * EN_FLICKER_1HZ_V_PER_SQRT_HZ,
@@ -363,13 +476,20 @@ endmodule
     R_OUT_OHM, IQ_A, IQ_TC_A_PER_C, IQ_OFF_A,
     TAU_START_S, V_INIT_V,
     EN_WHITE_V_PER_SQRT_HZ, EN_FLICKER_1HZ_V_PER_SQRT_HZ, EN_FLICKER_EF,
-    EN_LP_POLE_HZ, ENABLE_NOISE} *)
+    EN_LP_POLE_HZ, ENABLE_NOISE,
+    NOISE_MODE, NOISE_TOPO_MODE, EN_OP_WHITE_V_PER_SQRT_HZ,
+    EN_OP_FLICKER_1HZ_V_PER_SQRT_HZ, R1_OHM, BJT_RB_OHM,
+    EN_MIRROR_WHITE_V_PER_SQRT_HZ, EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ,
+    NOISE_LOOP_BW_HZ} *)
 module configurable_bgr_ibias(vref, ibias, vdd, vss, en, por);
 
     output vref, ibias;
     input vdd, vss, en, por;
     electrical vref, ibias, vdd, vss, en, por;
     electrical n_start;
+    electrical n_noi_loop;
+    electrical n_noi_loop_lp;
+    electrical n_noi_dir;
     electrical n_noi;
     electrical n_noi_lp;
     electrical n_int;
@@ -425,8 +545,19 @@ module configurable_bgr_ibias(vref, ibias, vdd, vss, en, por);
     parameter real EN_FLICKER_EF = 1.0;
     parameter real EN_LP_POLE_HZ = 0.0;
     parameter real ENABLE_NOISE = 1.0;
+    parameter integer NOISE_MODE = 0;
+    parameter integer NOISE_TOPO_MODE = 0;
+    parameter real EN_OP_WHITE_V_PER_SQRT_HZ = 12.0e-9;
+    parameter real EN_OP_FLICKER_1HZ_V_PER_SQRT_HZ = 100.0e-9;
+    parameter real R1_OHM = 0.0;
+    parameter real BJT_RB_OHM = 100.0;
+    parameter real EN_MIRROR_WHITE_V_PER_SQRT_HZ = 0.0;
+    parameter real EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ = 0.0;
+    parameter real NOISE_LOOP_BW_HZ = 0.0;
 
-    localparam real K_OVER_Q = 1.380649e-23 / 1.602176634e-19;
+    localparam real BOLTZMANN_K = 1.380649e-23;
+    localparam real ELECTRON_Q = 1.602176634e-19;
+    localparam real K_OVER_Q = BOLTZMANN_K / ELECTRON_Q;
 
     real t_k;
     real t0_k;
@@ -474,6 +605,35 @@ module configurable_bgr_ibias(vref, ibias, vdd, vss, en, por);
     real lp_n[0:1];
     real lp_d[0:1];
     real v_noi_lp_val;
+    real r1_t0;
+    real r1_t;
+    real r2_t;
+    real k_scale;
+    real r3_t;
+    real i_ptat_n;
+    real re_t;
+    real four_kt;
+    real s_ib_shot;
+    real s_bjt_u;
+    real g0;
+    real g1;
+    real g_op;
+    real s_op_w;
+    real s_op_f;
+    real s_r1;
+    real s_q12;
+    real s_q3;
+    real s_rout;
+    real s_mir_w;
+    real s_mir_f;
+    real s_loop_w;
+    real s_loop_f;
+    real s_dir_w;
+    real s_dir_f;
+    real loop_lp_w;
+    real loop_lp_n[0:1];
+    real loop_lp_d[0:1];
+    real v_noi_loop_lp_val;
     real rail_scale;
     real iq_active;
     real iq_now;
@@ -564,7 +724,71 @@ module configurable_bgr_ibias(vref, ibias, vdd, vss, en, por);
             v_line_ac = psrr_linear * (v_ps_s1 - delta_vdd);
         end
 
-        if (ENABLE_NOISE > 0.5) begin
+        r1_t0 = (R1_OHM > 0.0)
+              ? R1_OHM
+              : (K_OVER_Q * t0_k * ln(N_AREA_RATIO) / max(I_BRANCH_A, 1.0e-18));
+        r1_t = r1_t0 * r1_fac;
+        r2_t = r1_t0 * R2_OVER_R1 * r2_fac;
+        k_scale = k_out_t * k_trim;
+        r3_t = r2_t * k_scale;
+        i_ptat_n = max(I_BRANCH_A * (t_k / t0_k) / r1_fac, 1.0e-18);
+        re_t = (K_OVER_Q * t_k) / i_ptat_n;
+        four_kt = 4.0 * BOLTZMANN_K * t_k;
+        s_ib_shot = (BETA_0 > 0.0)
+                  ? (2.0 * ELECTRON_Q * (i_ptat_n / beta_t) * BJT_RB_OHM * BJT_RB_OHM)
+                  : 0.0;
+        s_bjt_u = 2.0 * BOLTZMANN_K * t_k * re_t + four_kt * BJT_RB_OHM + s_ib_shot;
+        g0 = k_scale * m_t;
+        g1 = k_scale * (1.0 + m_t);
+        g_op = (NOISE_TOPO_MODE == 2) ? g0 : g1;
+
+        s_op_w = g_op * g_op * EN_OP_WHITE_V_PER_SQRT_HZ * EN_OP_WHITE_V_PER_SQRT_HZ;
+        s_op_f = g_op * g_op * EN_OP_FLICKER_1HZ_V_PER_SQRT_HZ * EN_OP_FLICKER_1HZ_V_PER_SQRT_HZ;
+        s_r1 = g0 * g0 * four_kt * r1_t;
+        if (NOISE_TOPO_MODE == 2) begin
+            s_q12 = (2.0 * g0 * g0) * s_bjt_u;
+            s_q3 = k_scale * k_scale * s_bjt_u;
+            s_rout = k_scale * k_scale * four_kt * r2_t;
+        end else if (NOISE_TOPO_MODE == 1) begin
+            s_q12 = (g1 * g1 + g0 * g0) * s_bjt_u;
+            s_q3 = 0.0;
+            s_rout = k_scale * k_scale * four_kt * r2_t + four_kt * r3_t;
+        end else begin
+            s_q12 = (g1 * g1 + g0 * g0) * s_bjt_u;
+            s_q3 = 0.0;
+            s_rout = k_scale * k_scale * four_kt * r2_t;
+        end
+        s_mir_w = g0 * g0 * EN_MIRROR_WHITE_V_PER_SQRT_HZ * EN_MIRROR_WHITE_V_PER_SQRT_HZ;
+        s_mir_f = g0 * g0 * EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ * EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ;
+
+        if (ENABLE_NOISE > 0.5 && NOISE_MODE == 1) begin
+            s_loop_w = max(s_op_w + s_r1 + s_q12 + s_mir_w, 0.0);
+            s_loop_f = max(s_op_f + s_mir_f, 0.0);
+            s_dir_w = max(s_rout + s_q3, 0.0);
+            s_dir_f = 0.0;
+        end else begin
+            s_loop_w = 0.0;
+            s_loop_f = 0.0;
+            s_dir_w = 0.0;
+            s_dir_f = 0.0;
+        end
+
+        V(n_noi_loop, vss) <+ white_noise(s_loop_w, "phys_loop_white")
+                            + flicker_noise(s_loop_f, EN_FLICKER_EF, "phys_loop_flicker");
+        V(n_noi_dir, vss) <+ white_noise(s_dir_w, "phys_dir_white")
+                           + flicker_noise(s_dir_f, EN_FLICKER_EF, "phys_dir_flicker");
+
+        loop_lp_w = 2.0 * `M_PI * max(NOISE_LOOP_BW_HZ, 1.0);
+        loop_lp_n[0] = loop_lp_w;
+        loop_lp_n[1] = 0.0;
+        loop_lp_d[0] = loop_lp_w;
+        loop_lp_d[1] = 1.0;
+        v_noi_loop_lp_val = laplace_nd(V(n_noi_loop, vss), loop_lp_n, loop_lp_d);
+        V(n_noi_loop_lp, vss) <+ (NOISE_LOOP_BW_HZ > 0.0) ? v_noi_loop_lp_val : V(n_noi_loop, vss);
+
+        if (NOISE_MODE == 1) begin
+            V(n_noi, vss) <+ V(n_noi_loop_lp, vss) + V(n_noi_dir, vss);
+        end else if (ENABLE_NOISE > 0.5) begin
             V(n_noi, vss) <+ white_noise(EN_WHITE_V_PER_SQRT_HZ * EN_WHITE_V_PER_SQRT_HZ, "thermal")
                            + flicker_noise(
                                  EN_FLICKER_1HZ_V_PER_SQRT_HZ * EN_FLICKER_1HZ_V_PER_SQRT_HZ,
