@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ from bgr_model.config import BgrConfig, get_preset
 from bgr_model.core import dc_vref
 from bgr_model.dropout import simulate_dropout
 from bgr_model.io import package_root
+from bgr_model.noise import resolve_physical_noise
 
 MAX_VREF_TC_ORDER = 6
 
@@ -138,6 +140,19 @@ def fit_bgr_to_vref_dict(
     vdd_min_v = float(dropout_res["vdd_dropout_v"])
     vdd_dropout_start_scale = max(cfg.sweep.vdd_dropout_start_v / cfg.vdd_nom_v, 0.05)
 
+    noise_en_white = float(cfg.noise.en_white_v_per_sqrt_hz)
+    noise_en_flicker_1hz = float(cfg.noise.en_flicker_1hz_v_per_sqrt_hz)
+    noise_en_lp_pole_hz = float(cfg.noise.en_lp_pole_hz)
+    if cfg.noise.is_physical:
+        bd = resolve_physical_noise(cfg)
+        noise_en_white = float(bd["en_midband_white_v_per_sqrt_hz"])
+        noise_en_flicker_1hz = float(
+            math.sqrt(max(bd["loop_flicker_1hz_psd"] + bd["direct_flicker_1hz_psd"], 0.0))
+        )
+        noise_en_lp_pole_hz = float(
+            cfg.noise.en_lp_pole_hz if cfg.noise.en_lp_pole_hz > 0.0 else bd["loop_bw_hz"]
+        )
+
     vref_dict: dict[str, Any] = {
         "v_nom_v": v_nom_v,
         "vdd_nom_v": float(cfg.vdd_nom_v),
@@ -187,13 +202,13 @@ def fit_bgr_to_vref_dict(
             "settle_epsilon_frac": float(cfg.sweep.settle_epsilon_frac),
         },
         "noise": {
-            "en_white_v_per_sqrt_hz": float(cfg.noise.en_white_v_per_sqrt_hz),
-            "en_flicker_1hz_v_per_sqrt_hz": float(cfg.noise.en_flicker_1hz_v_per_sqrt_hz),
+            "en_white_v_per_sqrt_hz": noise_en_white,
+            "en_flicker_1hz_v_per_sqrt_hz": noise_en_flicker_1hz,
             "en_flicker_ef": float(cfg.noise.en_flicker_ef),
             "en_peak_gain": 0.0,
             "en_peak_f0_hz": 10.0e3,
             "en_peak_q": 1.5,
-            "en_lp_pole_hz": float(cfg.noise.en_lp_pole_hz),
+            "en_lp_pole_hz": noise_en_lp_pole_hz,
             "enable_noise": bool(cfg.noise.enable_noise),
             "noise_seed": 1,
         },

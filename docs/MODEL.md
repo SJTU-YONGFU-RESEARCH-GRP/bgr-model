@@ -108,10 +108,54 @@ Because $F(0) = 1$, $V_{\text{line,ac}}(0) = 0$ identically (zero DC double-coun
 
 ### 6. Output-referred noise (`n_noi`)
 
+`BgrNoiseConfig.mode` supports two noise modeling modes (selected via `--noise-mode` on the CLI):
+
+#### Behavioral mode (default, `mode = "behavioral"`)
+
+Black-box output-referred noise density shaped by an optional 1st-order output pole $f_{lp}$:
+
 $$
 e_n(f) = \sqrt{\frac{e_{\text{white}}^2 + e_{\text{flicker}@1\text{Hz}}^2 / f^{E_F}}{1 + (f/f_{lp})^2}}, \qquad
 V_{n,\text{rms}} = \sqrt{\int_{f_{\text{start}}}^{f_{\text{stop}}} e_n^2(f)\,df}
 $$
+
+#### Physical two-path device-level mode (`mode = "physical"`)
+
+Decomposes output-referred PSD into a **loop-filtered path** (rolled off at the effective 1st-order loop bandwidth $f_{bw,\text{loop}}$, defaulting to $\mathrm{GBW} = f_{p1} \cdot 10^{A_{0,\text{dB}}/20}$ when `loop_bw_hz` is unset) and a **direct output path** (bypassing the loop pole), both optionally shaped by `en_lp_pole_hz`:
+
+$$
+S_{e_n,\text{out}}(f) = \frac{1}{1 + (f/f_{lp})^2}\left[
+  \frac{S_{\text{loop},w} + S_{\text{loop},f1}/f^{E_F}}{1 + (f/f_{bw,\text{loop}})^2}
+  + S_{\text{direct},w} + S_{\text{direct},f1}/f^{E_F}
+\right]
+$$
+
+At operating temperature $T$, resistors and unit BJT noise scale from $T_0$ and branch current $I_{\text{PTAT}}(T)$:
+
+- $R_1(T_0) = \Delta V_{BE}(T_0) / I_{\text{branch}}$ (if `r1_ohm` is unset), $R_2(T_0) = R_1(T_0)\cdot(R_2/R_1)$, and $R_3(T) = K_{\text{scale}}(T)\,R_2(T)$ where $K_{\text{scale}}(T) = K_{\text{out}}(T)\,K_{\text{trim}}$
+- $r_e(T) = \dfrac{kT}{q\,I_{\text{PTAT}}(T)}$, unit BJT voltage-referred white PSD:
+  $$
+  S_{\text{BJT}}(T) = 2kT\,r_e(T) + 4kT\,R_B + 2q\,\frac{I_{\text{PTAT}}(T)}{\beta(T)}\,R_B^2
+  $$
+  (base-current shot term vanishes when $\beta_0 = 0$, i.e., $\beta \to \infty$)
+- Noise gains $G_0 = K_{\text{scale}}\,M_{\text{eff}}(T)$ and $G_1 = K_{\text{scale}}\,(1 + M_{\text{eff}}(T))$
+
+Shared integer topology code `NOISE_TOPO_MODE` selects the transfer gains identically across Python, ngspice, and Verilog-A:
+
+| `NOISE_TOPO_MODE` | Topology / Flag | $G_{\text{op}}$ | Loop path ($S_{\text{loop}}$) | Direct path ($S_{\text{direct}}$) |
+| --- | --- | --- | --- | --- |
+| `0` | Voltage-mode (`kuijk`, `brokaw`, `has_output_bjt=False`) | $G_1$ | Op-amp ($G_1^2$), $R_1$ ($G_0^2 \cdot 4kTR_1$), $Q_1/Q_2$ ($(G_1^2+G_0^2)S_{\text{BJT}}$), mirror ($G_0^2$) | $R_2$ ($K_{\text{scale}}^2 \cdot 4kTR_2$) |
+| `1` | Current-mode (`banba`, `malcovati`, `has_output_bjt=False`) | $G_1$ | Same as mode `0` | $R_2$ ($K_{\text{scale}}^2 \cdot 4kTR_2$) $+ R_{3,\text{out}}$ ($4kTR_3$) |
+| `2` | 3-branch mirror-$Q_3$ (`has_output_bjt=True`) | $G_0$ | Op-amp ($G_0^2$), $R_1$ ($G_0^2 \cdot 4kTR_1$), $Q_1/Q_2$ ($2G_0^2 S_{\text{BJT}}$), mirror ($G_0^2$) | $R_2$ ($K_{\text{scale}}^2 \cdot 4kTR_2$) $+ Q_3$ ($K_{\text{scale}}^2 S_{\text{BJT}}$) |
+
+For all three modes:
+
+$$
+S_{\text{loop},w} = G_{\text{op}}^2 e_{\text{op},w}^2 + G_0^2 \cdot 4kT R_1(T) + S_{Q1,Q2} + G_0^2 e_{\text{mir},w}^2, \qquad
+S_{\text{loop},f1} = G_{\text{op}}^2 e_{\text{op},f1}^2 + G_0^2 e_{\text{mir},f1}^2
+$$
+
+with $S_{\text{direct},f1} = 0$ and midband white floor $e_{n,\text{midband},w} = \sqrt{S_{\text{loop},w} + S_{\text{direct},w}}$. In `bridge_vref.py`, physical mode maps $e_{n,\text{midband},w}$, $\sqrt{S_{\text{loop},f1} + S_{\text{direct},f1}}$, and `en_lp_pole_hz` (falling back to $f_{bw,\text{loop}}$ when unset) into the exported `VrefConfig.noise` block.
 
 ### 7. `analysis("tran")`-gated POR startup & zero-current deadlock escape
 

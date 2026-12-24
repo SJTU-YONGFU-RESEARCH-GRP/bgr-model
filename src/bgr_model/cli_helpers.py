@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import replace
 
-from bgr_model.config import BgrConfig, BgrNoiseConfig, get_preset
+from bgr_model.config import BgrConfig, BgrNoiseConfig, NoiseModelMode, get_preset
 
 
 def add_bgr_args(parser: argparse.ArgumentParser) -> None:
@@ -14,7 +14,10 @@ def add_bgr_args(parser: argparse.ArgumentParser) -> None:
         "--preset",
         choices=("kuijk", "banba", "brokaw", "malcovati", "curvature"),
         default="kuijk",
-        help="Topology preset: kuijk (~1.25 V), banba (~0.6 V), brokaw (~1.22 V), or malcovati (~1.0 V).",
+        help=(
+            "Topology preset: kuijk (~1.25 V), banba (~0.6 V), brokaw (~1.22 V), "
+            "or malcovati (~1.0 V)."
+        ),
     )
     parser.add_argument("--t0-c", type=float, default=None, help="Reference temperature (°C).")
     parser.add_argument("--vg0-v", type=float, default=None, help="Bandgap Vg0 (V).")
@@ -32,8 +35,12 @@ def add_bgr_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--curv-comp-gain", type=float, default=None, help="2nd-order curvature comp gain K_curv."
     )
-    parser.add_argument("--beta-0", type=float, default=None, help="Parasitic BJT beta at T0 (0=inf).")
-    parser.add_argument("--beta-xtb", type=float, default=None, help="BJT beta temperature exponent.")
+    parser.add_argument(
+        "--beta-0", type=float, default=None, help="Parasitic BJT beta at T0 (0=inf)."
+    )
+    parser.add_argument(
+        "--beta-xtb", type=float, default=None, help="BJT beta temperature exponent."
+    )
     parser.add_argument(
         "--r-base-err-ohm", type=float, default=None, help="Base-current error resistance (Ohm)."
     )
@@ -77,6 +84,65 @@ def add_noise_args(parser: argparse.ArgumentParser) -> None:
         help="Flicker noise density at 1 Hz (nV/sqrt(Hz)).",
     )
     parser.add_argument("--en-flicker-ef", type=float, default=None, help="Flicker exponent EF.")
+    parser.add_argument(
+        "--noise-mode",
+        choices=("behavioral", "physical"),
+        default=None,
+        help="Noise model mode: behavioral (default) or device-level physical.",
+    )
+    parser.add_argument(
+        "--opamp-en-white-nv",
+        type=float,
+        default=None,
+        help="Op-amp input-referred white noise density (nV/sqrt(Hz), physical mode).",
+    )
+    parser.add_argument(
+        "--opamp-en-flicker-1hz-nv",
+        type=float,
+        default=None,
+        help="Op-amp input-referred flicker noise density at 1 Hz (nV/sqrt(Hz), physical mode).",
+    )
+    parser.add_argument(
+        "--r1-ohm",
+        type=float,
+        default=None,
+        help="PTAT resistor R1 at T0 (Ohm, physical mode; auto-derived if omitted).",
+    )
+    parser.add_argument(
+        "--bjt-rb-ohm",
+        type=float,
+        default=None,
+        help="BJT base spreading resistance Rb (Ohm, physical mode).",
+    )
+    parser.add_argument(
+        "--mirror-en-white-nv",
+        type=float,
+        default=None,
+        help="Current-mirror white noise density (nV/sqrt(Hz), physical mode).",
+    )
+    parser.add_argument(
+        "--mirror-en-flicker-1hz-nv",
+        type=float,
+        default=None,
+        help="Current-mirror flicker noise density at 1 Hz (nV/sqrt(Hz), physical mode).",
+    )
+    parser.add_argument(
+        "--noise-loop-bw-hz",
+        type=float,
+        default=None,
+        help="Effective 1st-order loop noise bandwidth (Hz, physical mode).",
+    )
+    parser.add_argument(
+        "--en-lp-pole-hz",
+        type=float,
+        default=None,
+        help="Optional output-stage noise low-pass pole (Hz; 0 disables).",
+    )
+    parser.add_argument(
+        "--has-output-bjt",
+        action="store_true",
+        help="Enable 3-branch mirror-Q3 noise topology (NOISE_TOPO_MODE=2, physical mode).",
+    )
 
 
 def add_simulator_args(parser: argparse.ArgumentParser) -> None:
@@ -163,6 +229,35 @@ def build_bgr_config(args: argparse.Namespace) -> BgrConfig:
         ef = getattr(args, "en_flicker_ef", None)
         if ef is not None:
             n_updates["en_flicker_ef"] = ef
+        en_lp_pole = getattr(args, "en_lp_pole_hz", None)
+        if en_lp_pole is not None:
+            n_updates["en_lp_pole_hz"] = en_lp_pole
+        noise_mode = getattr(args, "noise_mode", None)
+        if noise_mode is not None:
+            n_updates["mode"] = NoiseModelMode(noise_mode)
+        opamp_w = getattr(args, "opamp_en_white_nv", None)
+        if opamp_w is not None:
+            n_updates["opamp_en_white_v_per_sqrt_hz"] = opamp_w * 1.0e-9
+        opamp_f = getattr(args, "opamp_en_flicker_1hz_nv", None)
+        if opamp_f is not None:
+            n_updates["opamp_en_flicker_1hz_v_per_sqrt_hz"] = opamp_f * 1.0e-9
+        r1_ohm = getattr(args, "r1_ohm", None)
+        if r1_ohm is not None:
+            n_updates["r1_ohm"] = r1_ohm
+        bjt_rb = getattr(args, "bjt_rb_ohm", None)
+        if bjt_rb is not None:
+            n_updates["bjt_rb_ohm"] = bjt_rb
+        mirror_w = getattr(args, "mirror_en_white_nv", None)
+        if mirror_w is not None:
+            n_updates["mirror_en_white_v_per_sqrt_hz"] = mirror_w * 1.0e-9
+        mirror_f = getattr(args, "mirror_en_flicker_1hz_nv", None)
+        if mirror_f is not None:
+            n_updates["mirror_en_flicker_1hz_v_per_sqrt_hz"] = mirror_f * 1.0e-9
+        loop_bw = getattr(args, "noise_loop_bw_hz", None)
+        if loop_bw is not None:
+            n_updates["loop_bw_hz"] = loop_bw
+        if getattr(args, "has_output_bjt", False):
+            n_updates["has_output_bjt"] = True
         if n_updates:
             noise = replace(noise, **n_updates)
 

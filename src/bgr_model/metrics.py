@@ -73,13 +73,30 @@ def psrr_metrics(result: PsrrSimulationResult) -> dict[str, Any]:
 
 def noise_metrics(result: NoiseSimulationResult) -> dict[str, Any]:
     """Extract scalar output noise metrics."""
-    return {
+    metrics: dict[str, Any] = {
         "en_1hz_v_per_sqrt_hz": result["en_1hz_v_per_sqrt_hz"],
         "en_white_v_per_sqrt_hz": result["en_white_v_per_sqrt_hz"],
         "flicker_corner_hz": result["flicker_corner_hz"],
         "integrated_noise_v": result["integrated_noise_v"],
         "source": result["source"],
     }
+    breakdown = result.get("breakdown")
+    if breakdown is not None:
+        shares = breakdown["shares_white_pct"]
+        metrics.update(
+            {
+                "noise_mode": "physical",
+                "loop_bw_hz": breakdown["loop_bw_hz"],
+                "r1_ohm": breakdown["r1_ohm"],
+                "share_opamp_pct": shares["opamp"],
+                "share_r1_pct": shares["r1"],
+                "share_r_out_pct": shares["r_out"],
+                "share_q1_q2_pct": shares["q1_q2"],
+                "share_q3_pct": shares["q3"],
+                "share_mirror_pct": shares["mirror"],
+            }
+        )
+    return metrics
 
 
 def startup_metrics(result: StartupResult) -> dict[str, Any]:
