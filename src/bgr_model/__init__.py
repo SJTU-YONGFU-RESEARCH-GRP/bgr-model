@@ -15,17 +15,21 @@ from bgr_model.compare import (
     format_compare_table,
 )
 from bgr_model.config import (
+    BOLTZMANN_K,
+    ELECTRON_Q,
     K_OVER_Q,
     BenchSweepConfig,
     BgrConfig,
     BgrNoiseConfig,
     BgrTopology,
+    NoiseModelMode,
     banba_0v6_preset,
     brokaw_1v22_preset,
     curvature_compensated_preset,
     get_preset,
     kuijk_1v25_preset,
     malcovati_1v0_preset,
+    with_physical_noise,
 )
 from bgr_model.core import (
     IbiasSweepResult,
@@ -74,10 +78,16 @@ from bgr_model.mismatch import (
 )
 from bgr_model.noise import (
     NoiseSimulationResult,
+    PhysicalNoiseBreakdown,
     flicker_corner_hz,
     integrate_noise_rms,
+    noise_topology_mode,
     output_noise_density,
+    physical_noise_spectrum_components,
     plot_noise_spectrum,
+    resolve_noise_loop_bw_hz,
+    resolve_physical_noise,
+    resolve_r1_t0_ohm,
     simulate_noise,
 )
 from bgr_model.psrr import PsrrSimulationResult, plot_psrr, psrr_db_from_transfer, simulate_psrr
@@ -124,8 +134,10 @@ __version__ = "0.3.0"
 
 __all__ = [
     "__version__",
+    "BOLTZMANN_K",
     "DEFAULT_PVT_CORNERS",
     "DEFAULT_VDD_SCALES",
+    "ELECTRON_Q",
     "FF_CORNER",
     "FS_CORNER",
     "K_OVER_Q",
@@ -147,7 +159,9 @@ __all__ = [
     "MismatchDraw",
     "MismatchOverTempResult",
     "MismatchResult",
+    "NoiseModelMode",
     "NoiseSimulationResult",
+    "PhysicalNoiseBreakdown",
     "PsrrSimulationResult",
     "PvtCaseResult",
     "PvtCorner",
@@ -186,8 +200,10 @@ __all__ = [
     "log_frequency_sweep",
     "loop_gain_transfer",
     "malcovati_1v0_preset",
+    "noise_topology_mode",
     "out_scale_at_t",
     "output_noise_density",
+    "physical_noise_spectrum_components",
     "plot_dropout",
     "plot_line_reg",
     "plot_load_reg",
@@ -210,6 +226,9 @@ __all__ = [
     "r2_factor_at_t",
     "r3_factor_at_t",
     "ratio_at_t",
+    "resolve_noise_loop_bw_hz",
+    "resolve_physical_noise",
+    "resolve_r1_t0_ohm",
     "return_ratio_from_measured",
     "simulate_dropout",
     "simulate_ibias_sweep",
@@ -232,6 +251,7 @@ __all__ = [
     "v_curv_at_t",
     "v_ib_err_at_t",
     "vbe_of_t",
+    "with_physical_noise",
     "z_out_transfer",
     "zero_tc_ratio",
 ]

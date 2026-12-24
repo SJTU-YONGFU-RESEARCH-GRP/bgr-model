@@ -6,7 +6,9 @@ import math
 from dataclasses import dataclass
 from enum import Enum
 
-K_OVER_Q = 1.380649e-23 / 1.602176634e-19
+BOLTZMANN_K = 1.380649e-23
+ELECTRON_Q = 1.602176634e-19
+K_OVER_Q = BOLTZMANN_K / ELECTRON_Q
 
 
 class BgrTopology(str, Enum):
@@ -16,6 +18,13 @@ class BgrTopology(str, Enum):
     BANBA = "banba"
     BROKAW = "brokaw"
     MALCOVATI = "malcovati"
+
+
+class NoiseModelMode(str, Enum):
+    """Output noise modeling mode (black-box behavioral vs device-level physical)."""
+
+    BEHAVIORAL = "behavioral"
+    PHYSICAL = "physical"
 
 
 @dataclass(frozen=True)
@@ -65,7 +74,10 @@ class BenchSweepConfig:
             raise ValueError("requires i_load_max_a > 0 and i_load_points >= 2")
         if self.f_start_hz <= 0.0 or self.f_stop_hz <= self.f_start_hz:
             raise ValueError("requires 0 < f_start_hz < f_stop_hz")
-        if self.stability_f_start_hz <= 0.0 or self.stability_f_stop_hz <= self.stability_f_start_hz:
+        if (
+            self.stability_f_start_hz <= 0.0
+            or self.stability_f_stop_hz <= self.stability_f_start_hz
+        ):
             raise ValueError("requires 0 < stability_f_start_hz < stability_f_stop_hz")
 
     @property
@@ -78,7 +90,7 @@ class BenchSweepConfig:
 
 @dataclass(frozen=True)
 class BgrNoiseConfig:
-    """Output-referred noise spectrum parameters (ground-referenced ``n_noi``)."""
+    """Output-referred noise spectrum parameters (behavioral or two-path physical)."""
 
     en_white_v_per_sqrt_hz: float = 25.0e-9
     en_flicker_1hz_v_per_sqrt_hz: float = 200.0e-9
@@ -86,12 +98,54 @@ class BgrNoiseConfig:
     en_lp_pole_hz: float = 0.0
     enable_noise: bool = True
 
+    # Physical device-level noise mode (active when mode == NoiseModelMode.PHYSICAL)
+    mode: NoiseModelMode = NoiseModelMode.BEHAVIORAL
+    opamp_en_white_v_per_sqrt_hz: float = 12.0e-9
+    opamp_en_flicker_1hz_v_per_sqrt_hz: float = 100.0e-9
+    r1_ohm: float | None = None
+    bjt_rb_ohm: float = 100.0
+    mirror_en_white_v_per_sqrt_hz: float = 0.0
+    mirror_en_flicker_1hz_v_per_sqrt_hz: float = 0.0
+    loop_bw_hz: float | None = None
+    has_output_bjt: bool = False
+
+    def __post_init__(self) -> None:
+        if isinstance(self.mode, str) and not isinstance(self.mode, NoiseModelMode):
+            object.__setattr__(self, "mode", NoiseModelMode(self.mode.strip().lower()))
+        for name, val in (
+            ("en_white_v_per_sqrt_hz", self.en_white_v_per_sqrt_hz),
+            ("en_flicker_1hz_v_per_sqrt_hz", self.en_flicker_1hz_v_per_sqrt_hz),
+            ("en_lp_pole_hz", self.en_lp_pole_hz),
+            ("opamp_en_white_v_per_sqrt_hz", self.opamp_en_white_v_per_sqrt_hz),
+            ("opamp_en_flicker_1hz_v_per_sqrt_hz", self.opamp_en_flicker_1hz_v_per_sqrt_hz),
+            ("bjt_rb_ohm", self.bjt_rb_ohm),
+            ("mirror_en_white_v_per_sqrt_hz", self.mirror_en_white_v_per_sqrt_hz),
+            ("mirror_en_flicker_1hz_v_per_sqrt_hz", self.mirror_en_flicker_1hz_v_per_sqrt_hz),
+        ):
+            if not math.isfinite(val) or val < 0.0:
+                raise ValueError(f"{name} must be finite and non-negative")
+        if not math.isfinite(self.en_flicker_ef) or self.en_flicker_ef <= 0.0:
+            raise ValueError("en_flicker_ef must be finite and positive")
+        if self.r1_ohm is not None and (not math.isfinite(self.r1_ohm) or self.r1_ohm <= 0.0):
+            raise ValueError("r1_ohm must be finite and positive when specified")
+        if self.loop_bw_hz is not None and (
+            not math.isfinite(self.loop_bw_hz) or self.loop_bw_hz <= 0.0
+        ):
+            raise ValueError("loop_bw_hz must be finite and positive when specified")
+
+    @property
+    def is_physical(self) -> bool:
+        """Return True when device-level two-path physical noise modeling is active."""
+        return self.mode == NoiseModelMode.PHYSICAL
+
     @property
     def enabled(self) -> bool:
         """Return True when any noise mechanism is active."""
-        return self.enable_noise and (
-            self.en_white_v_per_sqrt_hz > 0.0 or self.en_flicker_1hz_v_per_sqrt_hz > 0.0
-        )
+        if not self.enable_noise:
+            return False
+        if self.is_physical:
+            return True
+        return self.en_white_v_per_sqrt_hz > 0.0 or self.en_flicker_1hz_v_per_sqrt_hz > 0.0
 
 
 def _solve_zero_tc_ratio(
@@ -282,6 +336,8 @@ class BgrConfig:
             raise ValueError("r_base_err_ohm must be finite and non-negative")
         if not math.isfinite(self.i_branch_a) or self.i_branch_a < 0.0:
             raise ValueError("i_branch_a must be finite and non-negative")
+        if self.noise.is_physical and self.i_branch_a <= 0.0:
+            raise ValueError("physical noise mode requires i_branch_a > 0")
         if not math.isfinite(self.ibias_ptat_frac) or not 0.0 <= self.ibias_ptat_frac <= 1.0:
             raise ValueError("ibias_ptat_frac must be in [0, 1]")
         for tc1, tc2 in (
@@ -629,3 +685,11 @@ def get_preset(name: str) -> BgrConfig:
     raise ValueError(
         f"Unknown BGR preset '{name}'; expected 'kuijk', 'banba', 'brokaw', or 'malcovati'."
     )
+
+
+def with_physical_noise(cfg: BgrConfig, **noise_overrides: object) -> BgrConfig:
+    """Return a copy of ``cfg`` with device-level two-path physical noise enabled."""
+    from dataclasses import replace
+
+    noise = replace(cfg.noise, mode=NoiseModelMode.PHYSICAL, **noise_overrides)
+    return replace(cfg, noise=noise)
