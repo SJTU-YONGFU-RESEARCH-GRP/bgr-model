@@ -60,5 +60,5 @@ I_bgr (vref vdd 0 en por) configurable_bgr
 + EN_MIRROR_WHITE_V_PER_SQRT_HZ=0
 + EN_MIRROR_FLICKER_1HZ_V_PER_SQRT_HZ=0
 + NOISE_LOOP_BW_HZ=3162277.66017
-Rload (vref 0) resistor r=1e12
+Rload (vref 0) resistor r=1e12 isnoisy=no
 noise1 (vref 0) noise start=1 stop=10000000 dec=10

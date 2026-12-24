@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import shutil
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -134,19 +136,44 @@ def test_physical_disabled_noise_and_small_white_guard(tmp_path: Path) -> None:
     assert ng_zero["integrated_noise_v"] == 0.0
     assert ng_zero["breakdown"] is not None
 
-    # Tiny opamp white noise + small R1 & high branch current -> ensure Rloop_w stays positive
-    low_white = with_physical_noise(
-        kuijk_1v25_preset(),
-        opamp_en_white_v_per_sqrt_hz=1.0e-12,
-        opamp_en_flicker_1hz_v_per_sqrt_hz=50.0e-9,
-        r1_ohm=1.0,
+    # R1 #5: directly exercise < 0.1 Ohm (< 1 mOhm) branch white-noise guard in _render_noise_branch
+    from bgr_model.ngspice_engine import _BOLTZMANN_K, _render_noise_branch
+
+    four_kt = 4.0 * _BOLTZMANN_K * 300.15
+    for r_target in (5.0e-2, 5.0e-4):
+        en_w = math.sqrt(four_kt * r_target)
+        branch_lines = _render_noise_branch(
+            tag="tiny",
+            en_w=en_w,
+            en_f=20.0e-9,
+            ef=1.0,
+            four_kt=four_kt,
+            out_node="n_tiny_sum",
+        )
+        rw_line = next(ln for ln in branch_lines if ln.startswith("Rtiny_w "))
+        rf_line = next(ln for ln in branch_lines if ln.startswith("Rtiny_f "))
+        r_w_val = float(rw_line.split()[3])
+        r_f_val = float(rf_line.split()[3])
+        assert r_w_val > 0.0
+        assert r_f_val > 0.0
+        assert r_w_val + r_f_val == pytest.approx(r_target, rel=1e-9)
+        if r_target < 0.1:
+            assert r_f_val <= 0.01 * r_target + 1.0e-15
+
+    # End-to-end ngspice check with high I_branch pushing equivalent R_loop below 0.1 Ohm
+    ultra_low_r = with_physical_noise(
+        replace(kuijk_1v25_preset(), i_branch_a=100.0, r2_over_r1=1.0, out_scale=1.0),
+        opamp_en_white_v_per_sqrt_hz=0.0,
+        opamp_en_flicker_1hz_v_per_sqrt_hz=10.0e-9,
+        r1_ohm=1.0e-3,
         bjt_rb_ohm=0.0,
+        has_output_bjt=True,
     )
-    deck = render_noise_netlist(low_white, wrdata_name="low_w.wrdata")
-    assert "Rloop_w n_loop_w 0 -" not in deck
-    py_lw = simulate_noise(low_white)
-    ng_lw = simulate_noise_ngspice(low_white, tmp_path / "low_white")
-    _assert_noise_parity(py_lw, ng_lw, rtol=1.0e-3)
+    deck_ul = render_noise_netlist(ultra_low_r, wrdata_name="ul.wrdata")
+    assert "Rloop_w n_loop_w 0 -" not in deck_ul
+    py_ul = simulate_noise(ultra_low_r)
+    ng_ul = simulate_noise_ngspice(ultra_low_r, tmp_path / "ultra_low_r")
+    _assert_noise_parity(py_ul, ng_ul, rtol=1.0e-3)
 
 
 def test_standalone_reference_deck_noise_physical_cir(tmp_path: Path) -> None:

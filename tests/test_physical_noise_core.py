@@ -87,19 +87,19 @@ def test_three_article_closed_form_mirror_q3_exact_match() -> None:
     # Article (1): Op-Amp noise gain = M_eff
     exp_op_w = (m_eff * 15.0e-9) ** 2
     exp_op_f = (m_eff * 120.0e-9) ** 2
-    assert bd["opamp_white_psd"] == pytest.approx(exp_op_w, rel=1e-12)
-    assert bd["opamp_flicker_1hz_psd"] == pytest.approx(exp_op_f, rel=1e-12)
+    assert bd["opamp_white_psd"] == pytest.approx(exp_op_w, rel=1e-12, abs=0.0)
+    assert bd["opamp_flicker_1hz_psd"] == pytest.approx(exp_op_f, rel=1e-12, abs=0.0)
 
     # Article (2): R1 amplified by M_eff^2 + R2 direct (gain 1)
     exp_r1 = (m_eff**2) * four_kt * r1
     exp_r2 = four_kt * r2
-    assert bd["r1_psd"] == pytest.approx(exp_r1, rel=1e-12)
-    assert bd["r_out_psd"] == pytest.approx(exp_r2, rel=1e-12)
+    assert bd["r1_psd"] == pytest.approx(exp_r1, rel=1e-12, abs=0.0)
+    assert bd["r_out_psd"] == pytest.approx(exp_r2, rel=1e-12, abs=0.0)
 
     # Article (3): Q1/Q2 shot + rb + ib_shot amplified by M_eff^2; Q3 direct
     s_bjt = 2.0 * BOLTZMANN_K * t_k * re + four_kt * rb + 2.0 * ELECTRON_Q * i_b * rb * rb
-    assert bd["q1_q2_psd"] == pytest.approx(2.0 * (m_eff**2) * s_bjt, rel=1e-12)
-    assert bd["q3_psd"] == pytest.approx(s_bjt, rel=1e-12)
+    assert bd["q1_q2_psd"] == pytest.approx(2.0 * (m_eff**2) * s_bjt, rel=1e-12, abs=0.0)
+    assert bd["q3_psd"] == pytest.approx(s_bjt, rel=1e-12, abs=0.0)
 
     # Frequency response: loop path rolls off at loop_bw_hz, direct path stays flat
     f_test = np.array([1.0e4, 2.0e6, 2.0e8])
@@ -131,7 +131,7 @@ def test_topology_modes_and_share_sum() -> None:
             # Current-mode includes independent R3out direct thermal noise
             four_kt = 4.0 * BOLTZMANN_K * cfg.t0_k
             expected_rout = (bd["k_scale"] ** 2) * four_kt * bd["r2_ohm"] + four_kt * bd["r3_ohm"]
-            assert bd["r_out_psd"] == pytest.approx(expected_rout, rel=1e-12)
+            assert bd["r_out_psd"] == pytest.approx(expected_rout, rel=1e-12, abs=0.0)
 
 
 def test_physical_monotonicity_n_r1_temp_and_bandwidth() -> None:
@@ -211,3 +211,26 @@ def test_physical_noise_validation_guards() -> None:
     disabled = with_physical_noise(kuijk_1v25_preset(), enable_noise=False)
     res = simulate_noise(disabled)
     assert np.all(res["en_v_per_sqrt_hz"] == 0.0)
+
+
+def test_r1_review_regressions_narrow_bw_and_explicit_noise_arg() -> None:
+    """R1 #1/#3: narrow loop BW extracts true midband floor; explicit noise arg overrides cfg."""
+    # R1 #1: narrow loop_bw_hz = 500 Hz must not pick the HF direct-path plateau (57.5 nV)
+    narrow = with_physical_noise(kuijk_1v25_preset(), loop_bw_hz=500.0)
+    res_n = simulate_noise(narrow)
+    assert res_n["breakdown"] is not None
+    assert res_n["en_white_v_per_sqrt_hz"] == pytest.approx(
+        res_n["breakdown"]["en_midband_white_v_per_sqrt_hz"], rel=0.05
+    )
+    assert res_n["flicker_corner_hz"] == pytest.approx(
+        flicker_corner_hz(narrow.noise, cfg=narrow), rel=0.05
+    )
+
+    # R1 #3: explicit noise passed to flicker_corner_hz / output_noise_density is honored
+    base = with_physical_noise(kuijk_1v25_preset())
+    no_flicker = replace(base.noise, opamp_en_flicker_1hz_v_per_sqrt_hz=0.0)
+    assert flicker_corner_hz(no_flicker, cfg=base) == 0.0
+    f_arr = np.array([1.0, 1.0e3])
+    en_base = output_noise_density(f_arr, base.noise, cfg=base)
+    en_no_flk = output_noise_density(f_arr, no_flicker, cfg=base)
+    assert en_no_flk[0] < en_base[0] * 0.5

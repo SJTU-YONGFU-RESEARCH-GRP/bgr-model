@@ -871,17 +871,24 @@ def simulate_noise_ngspice(
     freq_hz, en = read_ngspice_wrdata_real(wrdata_path)
     if not cfg.noise.enabled:
         en = np.zeros_like(en)
+    lp_pole = cfg.noise.en_lp_pole_hz if cfg.noise.en_lp_pole_hz > 0.0 else None
     if cfg.noise.is_physical:
         temp_op = cfg.t0_c if temp_c is None else float(temp_c)
         bd = resolve_physical_noise(cfg, temp_c=temp_op)
         return build_noise_result(
-            freq_hz, en, source="ngspice", has_hf_rolloff=True, breakdown=bd
+            freq_hz,
+            en,
+            source="ngspice",
+            has_hf_rolloff=True,
+            breakdown=bd,
+            hf_pole_hz=lp_pole,
         )
     return build_noise_result(
         freq_hz,
         en,
         source="ngspice",
         has_hf_rolloff=cfg.noise.en_lp_pole_hz > 0.0,
+        hf_pole_hz=lp_pole,
     )
 
 

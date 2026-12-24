@@ -150,3 +150,19 @@ def test_spectre_physical_noise_mirror_q3_lp_and_high_temp(tmp_path: Path) -> No
     _assert_noise_parity(hot_cfg, tmp_path / "phys_hot_125c", temp_c=125.0, rtol=0.001)
 
     assert list(tmp_path.rglob("*ahdlSimDB*")) == []
+
+
+@pytest.mark.skipif(not _spectre_available(), reason="Cadence Spectre not available")
+def test_spectre_r1_sub_1hz_pole_and_narrow_bw(tmp_path: Path) -> None:
+    """R1 #1/#2: sub-1Hz positive poles are not clamped to 1 Hz and narrow 500 Hz BW matches."""
+    sub_hz_cfg = with_physical_noise(
+        kuijk_1v25_preset(),
+        loop_bw_hz=0.1,
+        en_lp_pole_hz=0.2,
+    )
+    _assert_noise_parity(sub_hz_cfg, tmp_path / "phys_sub_1hz", rtol=0.001)
+
+    narrow_cfg = with_physical_noise(kuijk_1v25_preset(), loop_bw_hz=500.0)
+    _assert_noise_parity(narrow_cfg, tmp_path / "phys_narrow_500hz", rtol=0.001)
+
+    assert list(tmp_path.rglob("*ahdlSimDB*")) == []

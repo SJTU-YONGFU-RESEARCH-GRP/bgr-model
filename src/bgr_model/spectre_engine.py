@@ -320,7 +320,7 @@ def render_spectre_deck(
             + "Vpor (por 0) vsource dc=0\n"
             + inst
             + "\n"
-            + "Rload (vref 0) resistor r=1e12\n"
+            + "Rload (vref 0) resistor r=1e12 isnoisy=no\n"
             + f"noise1 (vref 0) noise start={_fmt(cfg.sweep.f_start_hz)} "
             + f"stop={_fmt(cfg.sweep.f_stop_hz)} dec={int(cfg.sweep.points_per_decade)}\n"
         )
@@ -609,12 +609,14 @@ def simulate_noise_spectre(
         en = np.zeros_like(en)
     has_hf_rolloff = cfg.noise.is_physical or cfg.noise.en_lp_pole_hz > 0.0
     breakdown = resolve_physical_noise(cfg, temp_c=temp_c) if cfg.noise.is_physical else None
+    lp_pole = cfg.noise.en_lp_pole_hz if cfg.noise.en_lp_pole_hz > 0.0 else None
     return build_noise_result(
         freq_hz,
         en,
         source="spectre",
         has_hf_rolloff=has_hf_rolloff,
         breakdown=breakdown,
+        hf_pole_hz=lp_pole,
     )
 
 

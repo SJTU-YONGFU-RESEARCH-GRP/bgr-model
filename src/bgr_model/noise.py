@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from pathlib import Path
 from typing import TypedDict
 
@@ -347,7 +348,8 @@ def flicker_corner_hz(
     if noise.mode == NoiseModelMode.PHYSICAL:
         if cfg is None:
             raise ValueError("flicker_corner_hz requires cfg when noise.mode == PHYSICAL")
-        bd = resolve_physical_noise(cfg, temp_c=temp_c)
+        eff_cfg = cfg if noise == cfg.noise else replace(cfg, noise=noise)
+        bd = resolve_physical_noise(eff_cfg, temp_c=temp_c)
         en_w = bd["en_midband_white_v_per_sqrt_hz"]
         en_f = math.sqrt(max(bd["loop_flicker_1hz_psd"] + bd["direct_flicker_1hz_psd"], 0.0))
         if en_w <= 0.0 or en_f <= 0.0:
@@ -376,7 +378,8 @@ def output_noise_density(
     if noise.mode == NoiseModelMode.PHYSICAL:
         if cfg is None:
             raise ValueError("output_noise_density requires cfg when noise.mode == PHYSICAL")
-        return physical_noise_spectrum_components(f, cfg, temp_c=temp_c)["total"]
+        eff_cfg = cfg if noise == cfg.noise else replace(cfg, noise=noise)
+        return physical_noise_spectrum_components(f, eff_cfg, temp_c=temp_c)["total"]
 
     white = noise.en_white_v_per_sqrt_hz
     flicker = noise.en_flicker_1hz_v_per_sqrt_hz / (f ** (noise.en_flicker_ef / 2.0))
@@ -402,12 +405,16 @@ def integrate_noise_rms(
 def _extract_midband_white_floor(
     frequency_hz: NDArray[np.float64],
     en_v_per_sqrt_hz: NDArray[np.float64],
+    *,
+    max_pole_hz: float | None = None,
+    fallback_white: float | None = None,
 ) -> float:
     """Extract midband white-noise plateau from a spectrum that may roll off at high frequency.
 
-    Identifies the lowest-frequency flat segment (``|d log10(en) / d log10(f)| <= 0.08``)
-    between 1/f roll-down and loop/output-pole high-frequency roll-off so that all three
-    engines extract the identical midband white floor directly from simulated traces.
+    Restricts plateau search below ``max_pole_hz`` (when known) so narrow-band loops cannot
+    mistake the post-roll-off direct-path floor for the midband white plateau. When 1/f and
+    the HF roll-off overlap with no flat segment below ``max_pole_hz``, falls back to
+    ``fallback_white`` (if provided) or the flattest pre-pole segment.
     """
     if len(frequency_hz) == 0:
         return 0.0
@@ -418,7 +425,8 @@ def _extract_midband_white_floor(
     if int(np.count_nonzero(pos)) < 3:
         return float(en_v_per_sqrt_hz[-1])
 
-    lf = np.log10(frequency_hz[pos])
+    f_pos = frequency_hz[pos]
+    lf = np.log10(f_pos)
     le = np.log10(en_v_per_sqrt_hz[pos])
     en_pos = en_v_per_sqrt_hz[pos]
     dlf = np.diff(lf)
@@ -427,9 +435,18 @@ def _extract_midband_white_floor(
         return float(en_pos[-1])
     slopes = np.diff(le) / np.where(valid, dlf, 1.0)
 
-    # First contiguous flat segment (lowest frequency plateau -> midband before HF roll-off)
+    # Restrict search below the lowest HF roll-off pole when provided
+    search_mask = valid.copy()
+    if max_pole_hz is not None and max_pole_hz > 0.0:
+        pre_pole = valid & (f_pos[1:] <= max_pole_hz)
+        if np.any(pre_pole):
+            search_mask = pre_pole
+        elif fallback_white is not None and fallback_white > 0.0:
+            return float(fallback_white)
+
+    # First contiguous flat segment within search_mask (lowest-frequency midband plateau)
     flat_thresh = 0.08
-    flat_idx = np.flatnonzero(valid & (np.abs(slopes) <= flat_thresh))
+    flat_idx = np.flatnonzero(search_mask & (np.abs(slopes) <= flat_thresh))
     if len(flat_idx) > 0:
         seg = [int(flat_idx[0])]
         for idx in flat_idx[1:]:
@@ -440,8 +457,11 @@ def _extract_midband_white_floor(
         best_seg_idx = min(seg, key=lambda i: abs(float(slopes[i])))
         return float(math.sqrt(float(en_pos[best_seg_idx]) * float(en_pos[best_seg_idx + 1])))
 
-    # Fallback: point with smallest magnitude log-log slope
-    valid_idx = np.flatnonzero(valid)
+    # Narrow-band overlap (1/f meets HF roll-off with no flat plateau): use analytical fallback
+    if fallback_white is not None and fallback_white > 0.0:
+        return float(fallback_white)
+
+    valid_idx = np.flatnonzero(search_mask)
     best_i = int(valid_idx[int(np.argmin(np.abs(slopes[valid_idx])))])
     return float(math.sqrt(float(en_pos[best_i]) * float(en_pos[best_i + 1])))
 
@@ -476,6 +496,7 @@ def build_noise_result(
     source: str,
     has_hf_rolloff: bool = False,
     breakdown: PhysicalNoiseBreakdown | None = None,
+    hf_pole_hz: float | None = None,
 ) -> NoiseSimulationResult:
     """Compute scalar noise metrics from simulated ``(frequency_hz, en)`` arrays."""
     f = np.asarray(frequency_hz, dtype=np.float64)
@@ -486,7 +507,17 @@ def build_noise_result(
     log_f = np.log10(np.maximum(f, 1.0e-30))
     en_1hz = float(np.interp(0.0, log_f, en))
     if has_hf_rolloff:
-        en_white = _extract_midband_white_floor(f, en)
+        pole_candidates = (hf_pole_hz, breakdown["loop_bw_hz"] if breakdown else None)
+        poles = [p for p in pole_candidates if p and p > 0.0]
+        max_pole = min(poles) if poles else None
+        fb_white = (
+            breakdown["en_midband_white_v_per_sqrt_hz"]
+            if (breakdown is not None and np.any(en > 0.0))
+            else None
+        )
+        en_white = _extract_midband_white_floor(
+            f, en, max_pole_hz=max_pole, fallback_white=fb_white
+        )
     else:
         # High-frequency asymptote gives white noise floor (exact legacy behavioral rule)
         en_white = float(en[-1])
@@ -511,10 +542,13 @@ def simulate_noise(
 ) -> NoiseSimulationResult:
     """Simulate output-referred noise spectrum in Python (behavioral or physical)."""
     f = log_frequency_sweep(cfg.sweep.f_start_hz, cfg.sweep.f_stop_hz, cfg.sweep.points_per_decade)
+    lp_pole = cfg.noise.en_lp_pole_hz if cfg.noise.en_lp_pole_hz > 0.0 else None
     if cfg.noise.is_physical:
         bd = resolve_physical_noise(cfg, temp_c=temp_c)
         en = output_noise_density(f, cfg.noise, cfg=cfg, temp_c=temp_c)
-        return build_noise_result(f, en, source="python", has_hf_rolloff=True, breakdown=bd)
+        return build_noise_result(
+            f, en, source="python", has_hf_rolloff=True, breakdown=bd, hf_pole_hz=lp_pole
+        )
     en = output_noise_density(f, cfg.noise)
     return build_noise_result(
         f,
@@ -522,6 +556,7 @@ def simulate_noise(
         source="python",
         has_hf_rolloff=cfg.noise.en_lp_pole_hz > 0.0,
         breakdown=None,
+        hf_pole_hz=lp_pole,
     )
 
 
