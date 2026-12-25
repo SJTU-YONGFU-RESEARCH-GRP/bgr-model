@@ -506,22 +506,27 @@ def build_noise_result(
     en = en[order]
     log_f = np.log10(np.maximum(f, 1.0e-30))
     en_1hz = float(np.interp(0.0, log_f, en))
+    # De-embed known output low-pass pole so midband white floor & flicker corner
+    # are unbiased even when en_lp_pole_hz is near or below the flicker corner.
+    en_deemb = (
+        (en * np.sqrt(1.0 + (f / hf_pole_hz) ** 2)).astype(np.float64)
+        if (hf_pole_hz is not None and hf_pole_hz > 0.0)
+        else en
+    )
     if has_hf_rolloff:
-        pole_candidates = (hf_pole_hz, breakdown["loop_bw_hz"] if breakdown else None)
-        poles = [p for p in pole_candidates if p and p > 0.0]
-        max_pole = min(poles) if poles else None
+        max_pole = breakdown["loop_bw_hz"] if (breakdown and breakdown["loop_bw_hz"] > 0.0) else None
         fb_white = (
             breakdown["en_midband_white_v_per_sqrt_hz"]
             if (breakdown is not None and np.any(en > 0.0))
             else None
         )
         en_white = _extract_midband_white_floor(
-            f, en, max_pole_hz=max_pole, fallback_white=fb_white
+            f, en_deemb, max_pole_hz=max_pole, fallback_white=fb_white
         )
     else:
         # High-frequency asymptote gives white noise floor (exact legacy behavioral rule)
-        en_white = float(en[-1])
-    fc = _estimate_flicker_corner_from_curve(f, en, en_white)
+        en_white = float(en_deemb[-1])
+    fc = _estimate_flicker_corner_from_curve(f, en_deemb, en_white)
     rms = integrate_noise_rms(f, en)
     return NoiseSimulationResult(
         frequency_hz=f,

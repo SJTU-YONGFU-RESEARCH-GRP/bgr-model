@@ -313,9 +313,10 @@ def render_stability_netlist(cfg: BgrConfig, *, wrdata_name: str) -> str:
         ratio_pz = cfg.loop_p2_hz / cfg.loop_z1_hz
         lines.extend(
             [
-                "R2 n_s1 n_lp2 1.0 noisy=0",
+                "E2 n_s2_in 0 n_s1 0 1.0",
+                "R2 n_s2_in n_lp2 1.0 noisy=0",
                 f"C2 n_lp2 0 {_fmt(c2)}",
-                f"E2a n_s2 n_mid2 n_s1 0 {_fmt(ratio_pz)}",
+                f"E2a n_s2 n_mid2 n_s2_in 0 {_fmt(ratio_pz)}",
                 f"E2b n_mid2 0 n_lp2 0 {_fmt(1.0 - ratio_pz)}",
             ]
         )
@@ -869,8 +870,6 @@ def simulate_noise_ngspice(
         netlist, work_dir=work_dir, stem="noise", wrdata_name=wrdata_name
     )
     freq_hz, en = read_ngspice_wrdata_real(wrdata_path)
-    if not cfg.noise.enabled:
-        en = np.zeros_like(en)
     lp_pole = cfg.noise.en_lp_pole_hz if cfg.noise.en_lp_pole_hz > 0.0 else None
     if cfg.noise.is_physical:
         temp_op = cfg.t0_c if temp_c is None else float(temp_c)

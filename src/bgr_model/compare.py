@@ -73,7 +73,16 @@ def within_relative_tol(
     rtol: float = DEFAULT_REL_TOL,
     atol: float = 1.0e-12,
 ) -> bool:
-    """Return True if ``actual`` is within relative (or near-zero absolute) tolerance."""
+    """Return True if ``actual`` is within relative (or near-zero absolute) tolerance.
+
+    Matching signed infinities (e.g. ``gain_margin_db = +inf`` when no ``-180°``
+    phase crossing exists) are treated as exact agreement; finite vs infinite or
+    any ``NaN`` fails.
+    """
+    if np.isposinf(reference) and np.isposinf(actual):
+        return True
+    if np.isneginf(reference) and np.isneginf(actual):
+        return True
     if not np.isfinite(reference) or not np.isfinite(actual):
         return False
     if abs(reference) <= atol:
@@ -90,7 +99,7 @@ def _metric_value(metrics: dict[str, Any], key: str) -> float | None:
     if node is None:
         return None
     val = float(node)
-    if not np.isfinite(val):
+    if np.isnan(val):
         return None
     return val
 
@@ -149,10 +158,18 @@ def compare_engine_metrics(
                 values[engine] = val
         if len(values) < 2:
             continue
-        spread = max(values.values()) - min(values.values())
-        ref_mag = max(abs(ref_val), 1.0e-30)
-        max_rel_err = max(abs(v - ref_val) / ref_mag for v in values.values())
-        row_passed = all(within_relative_tol(ref_val, v, rtol=rtol) for v in values.values())
+        vals_list = list(values.values())
+        if all(np.isposinf(v) for v in vals_list) or all(np.isneginf(v) for v in vals_list):
+            spread = 0.0
+            max_rel_err = 0.0
+        elif any(not np.isfinite(v) for v in vals_list):
+            spread = float("inf")
+            max_rel_err = float("inf")
+        else:
+            spread = max(vals_list) - min(vals_list)
+            ref_mag = max(abs(ref_val), 1.0e-30)
+            max_rel_err = max(abs(v - ref_val) / ref_mag for v in vals_list)
+        row_passed = all(within_relative_tol(ref_val, v, rtol=rtol) for v in vals_list)
         if strict and (row_missing or bool(missing_engines)):
             row_passed = False
         passed = passed and row_passed

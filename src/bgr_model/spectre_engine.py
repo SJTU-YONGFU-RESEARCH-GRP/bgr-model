@@ -605,8 +605,6 @@ def simulate_noise_spectre(
     raw_dir, _ = run_spectre_deck(deck, work_dir=work_dir, stem="noise")
     psf = _resolve_psf_file(raw_dir, ("noise1.noise", "noise1.noi"))
     freq_hz, en = extract_psf_real_trace(psf, sweep_key="freq", signal_key="out")
-    if not cfg.noise.enabled:
-        en = np.zeros_like(en)
     has_hf_rolloff = cfg.noise.is_physical or cfg.noise.en_lp_pole_hz > 0.0
     breakdown = resolve_physical_noise(cfg, temp_c=temp_c) if cfg.noise.is_physical else None
     lp_pole = cfg.noise.en_lp_pole_hz if cfg.noise.en_lp_pole_hz > 0.0 else None
