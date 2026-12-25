@@ -582,7 +582,14 @@ def plot_benchmark_curves(
         ("line", "line_reg", "VDD (V)", "Vref (V)", "Line Regulation", "linear"),
         ("dropout", "dropout", "VDD (V)", "Vref (V)", "Smooth Dropout Sweep", "linear"),
         ("psrr", "psrr", "Frequency (Hz)", "PSRR (dB)", "PSRR vs Frequency", "semilogx"),
-        ("noise", "noise", "Frequency (Hz)", "Noise Density (nV/√Hz)", "Output Noise Spectrum", "loglog"),
+        (
+            "noise",
+            "noise",
+            "Frequency (Hz)",
+            "Noise Density (nV/√Hz)",
+            "Output Noise Spectrum",
+            "loglog",
+        ),
     )
 
     # 1. Per-paper 3-engine standalone plots (1 axes per SVG)
@@ -603,7 +610,9 @@ def plot_benchmark_curves(
                 elif scale == "loglog":
                     mask = (x > 0.0) & (y > 0.0)
                     if np.any(mask):
-                        ax.loglog(x[mask], y[mask], color=color, ls=ls, lw=lw, alpha=alpha, label=eng)
+                        ax.loglog(
+                            x[mask], y[mask], color=color, ls=ls, lw=lw, alpha=alpha, label=eng
+                        )
                 else:
                     ax.plot(x, y, color=color, ls=ls, lw=lw, alpha=alpha, label=eng)
                 plotted += 1
@@ -721,7 +730,11 @@ def format_benchmark_report(
         "",
         "## Summary Comparison (Published Silicon vs `bgr-model`)",
         "",
-        f"| Paper | Topology | Published Vref | Sim Vref (T0) | Sim Temp Range | Published TC | Sim TC (Box) | Sim VDD_dropout | Curv Comp Active | Gates | {parity_col} |",
+        (
+            "| Paper | Topology | Published Vref | Sim Vref (T0) | Sim Temp Range | "
+            f"Published TC | Sim TC (Box) | Sim VDD_dropout | Curv Comp Active | "
+            f"Gates | {parity_col} |"
+        ),
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for res in results:
@@ -737,7 +750,11 @@ def format_benchmark_report(
         elif "tc_published_note" in pub:
             pub_tc = "N/A (see note)"
         else:
-            pub_tc = f"{pub.get('tc_published_untrimmed_ppm_per_k', pub.get('tc_published_ppm_per_k', 'n/a'))} ppm/°C"
+            tc_val = pub.get(
+                "tc_published_untrimmed_ppm_per_k",
+                pub.get("tc_published_ppm_per_k", "n/a"),
+            )
+            pub_tc = f"{tc_val} ppm/°C"
         lines.append(
             f"| `{spec.paper_id}` | `{spec.config.topology.value}` | "
             f"{float(pub.get('vref_nom_v', 0.0)):.3f} V | "
@@ -761,7 +778,8 @@ def format_benchmark_report(
                 f"## {spec.short_name}",
                 "",
                 f"- **Citation:** {cit.get('authors', '')}, *\"{cit.get('title', '')}\"*, "
-                f"{cit.get('journal', '')}, Vol. {cit.get('volume', '')}, No. {cit.get('number', '')}, "
+                f"{cit.get('journal', '')}, Vol. {cit.get('volume', '')}, "
+                f"No. {cit.get('number', '')}, "
                 f"pp. {cit.get('pages', '')}, {cit.get('month', '')} {cit.get('year', '')} "
                 f"(DOI: `{cit.get('doi', '')}`).",
                 f"- **Process:** {cit.get('process', 'n/a')}",
@@ -773,8 +791,9 @@ def format_benchmark_report(
         if spec.applied_p1_fields:
             lines.append(f"- **Applied P1 Fields:** `{', '.join(spec.applied_p1_fields)}`")
         if spec.filtered_p1_fields:
+            filtered_str = ", ".join(spec.filtered_p1_fields)
             lines.append(
-                f"- **Filtered Optional P1 Fields (pending P1 merge):** `{', '.join(spec.filtered_p1_fields)}`"
+                f"- **Filtered Optional P1 Fields (pending P1 merge):** `{filtered_str}`"
             )
 
         lines.extend(

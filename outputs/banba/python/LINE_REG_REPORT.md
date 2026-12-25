@@ -1,6 +1,6 @@
 # DC Line Regulation
 
-- **Generated:** 2026-12-23 18:08:34 UTC
+- **Generated:** 2026-12-25 10:57:11 UTC
 - **Engine:** Python macromodel
 
 ## Metrics

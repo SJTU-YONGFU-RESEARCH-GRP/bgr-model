@@ -1,6 +1,6 @@
 # AC Power-Supply Rejection Ratio
 
-- **Generated:** 2026-12-23 18:12:20 UTC
+- **Generated:** 2026-12-25 11:02:13 UTC
 - **Engine:** Cadence Spectre (Verilog-A)
 
 ## Metrics

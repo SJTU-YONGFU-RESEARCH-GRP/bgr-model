@@ -1,6 +1,6 @@
 # DC Line Regulation
 
-- **Generated:** 2026-12-23 18:13:40 UTC
+- **Generated:** 2026-12-25 10:51:18 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

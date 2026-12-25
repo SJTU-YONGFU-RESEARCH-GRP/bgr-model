@@ -1,6 +1,6 @@
 # DC Load Regulation
 
-- **Generated:** 2026-12-23 18:13:41 UTC
+- **Generated:** 2026-12-25 10:51:20 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

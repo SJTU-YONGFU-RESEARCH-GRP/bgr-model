@@ -1,6 +1,6 @@
 [project]
 name = "bgr-model"
-version = "0.3.0"
+version = "0.4.0"
 description = "Physics-based on-chip bandgap reference macromodels with Python, ngspice, and Cadence Spectre"
 readme = "README.md"
 license = { text = "CC-BY-4.0" }
@@ -8,6 +8,7 @@ requires-python = ">=3.10"
 dependencies = [
     "matplotlib>=3.8",
     "numpy>=1.26",
+    "psf-parser>=0.2.1",
     "pyyaml>=6.0",
 ]
 

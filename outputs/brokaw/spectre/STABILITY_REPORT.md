@@ -1,6 +1,6 @@
 # Feedback Loop Stability (Gain / UGF / PM / GM)
 
-- **Generated:** 2026-12-23 18:12:58 UTC
+- **Generated:** 2026-12-25 11:03:02 UTC
 - **Engine:** Cadence Spectre (Verilog-A)
 
 ## Metrics

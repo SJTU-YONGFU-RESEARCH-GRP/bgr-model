@@ -1,6 +1,6 @@
 # Output Noise Spectrum
 
-- **Generated:** 2026-12-23 18:10:01 UTC
+- **Generated:** 2026-12-25 10:59:08 UTC
 - **Engine:** Cadence Spectre (Verilog-A)
 
 ## Metrics

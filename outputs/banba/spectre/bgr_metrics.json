@@ -34,9 +34,9 @@
   },
   "noise": {
     "en_1hz_v_per_sqrt_hz": 1.51327459501189e-07,
-    "en_white_v_per_sqrt_hz": 2.000005624952106e-08,
-    "flicker_corner_hz": 56.4359385568664,
-    "integrated_noise_v": 6.324844243233974e-05,
+    "en_white_v_per_sqrt_hz": 2.00000562495209e-08,
+    "flicker_corner_hz": 56.43593855686729,
+    "integrated_noise_v": 6.324844243233922e-05,
     "source": "spectre"
   },
   "startup": {
@@ -79,9 +79,9 @@
     "vref_target_v": 0.5999964065214521,
     "mean_untrimmed_v": 0.5998561485608348,
     "mean_trimmed_v": 0.600001346919911,
-    "sigma_untrimmed_mv": 6.149688363794952,
+    "sigma_untrimmed_mv": 6.149688363794947,
     "sigma_trimmed_mv": 0.1361059430602078,
-    "sigma_reduction_ratio": 45.18309947034846,
+    "sigma_reduction_ratio": 45.183099470348424,
     "max_abs_err_untrimmed_mv": 15.710027592586995,
     "max_abs_err_trimmed_mv": 0.2282245824044571,
     "within_3mv_untrimmed": 12,

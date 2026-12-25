@@ -1,6 +1,6 @@
 # POR-Gated Startup Transient
 
-- **Generated:** 2026-12-23 18:06:17 UTC
+- **Generated:** 2026-12-25 10:54:17 UTC
 - **Engine:** Python macromodel
 
 ## Metrics

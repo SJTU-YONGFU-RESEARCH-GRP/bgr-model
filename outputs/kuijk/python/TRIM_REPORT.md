@@ -1,6 +1,6 @@
 # 7-bit R3out Digital Trim Characterization
 
-- **Generated:** 2026-12-23 18:06:18 UTC
+- **Generated:** 2026-12-25 10:54:19 UTC
 - **Engine:** Python macromodel
 
 ## Metrics

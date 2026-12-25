@@ -1,6 +1,6 @@
 # bgr-model — simulation report
 
-- **Generated:** 2026-12-23 18:13:17 UTC
+- **Generated:** 2026-12-25 11:03:30 UTC
 - **Output root:** `outputs/brokaw`
 - **Reference engine:** `python`
 

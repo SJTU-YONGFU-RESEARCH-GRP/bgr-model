@@ -1,6 +1,6 @@
 # 7-bit R3out Digital Trim Characterization
 
-- **Generated:** 2026-12-23 18:08:59 UTC
+- **Generated:** 2026-12-25 10:57:49 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

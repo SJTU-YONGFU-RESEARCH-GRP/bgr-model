@@ -1,6 +1,6 @@
 # POR-Gated Startup Transient
 
-- **Generated:** 2026-12-23 18:11:25 UTC
+- **Generated:** 2026-12-25 11:00:56 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

@@ -59,7 +59,7 @@ def test_paper_benchmarks_yaml_schema_and_citations() -> None:
 
 
 def test_unknown_config_keys_rejected_strictly() -> None:
-    """Known P1 fields apply cleanly; unknown/misspelled keys raise ValueError instead of degrading."""
+    """Known P1 fields apply cleanly; unknown/misspelled keys raise ValueError strictly."""
     specs = {s.paper_id: s for s in load_paper_benchmarks()}
     malc = specs["malcovati_jssc2001"]
     assert malc.curvature_comp_available is True
@@ -187,7 +187,7 @@ def test_bidirectional_bridge_vref_all_three_presets_python(tmp_path: Path) -> N
 
 
 def test_r1_review_edge_case_regressions() -> None:
-    """Regressions for R1 #11 (dropout trim), #12 (sweep bounds), #13 (r_fac), #14 (neg line reg)."""
+    """Regressions for R1 #11 (dropout trim), #12 (sweep bounds), #13 (r_fac), #14 (neg LR)."""
     from dataclasses import replace
 
     from bgr_model import (
@@ -224,7 +224,12 @@ def test_r1_review_edge_case_regressions() -> None:
         BenchSweepConfig(temp_start_c=27.0, temp_stop_c=27.0)
 
     # #13: Out-of-window temperature crossing r1_fac <= 0 raises ValueError
-    cfg_neg_r = replace(kuijk_1v25_preset(), r1_tc_ppm_per_k=-9000.0, r2_tc_ppm_per_k=-9000.0, r3_tc_ppm_per_k=-9000.0)
+    cfg_neg_r = replace(
+        kuijk_1v25_preset(),
+        r1_tc_ppm_per_k=-9000.0,
+        r2_tc_ppm_per_k=-9000.0,
+        r3_tc_ppm_per_k=-9000.0,
+    )
     with pytest.raises(ValueError, match="R1 temperature factor"):
         i_ptat_at_t(273.15 + 150.0, cfg_neg_r)
 

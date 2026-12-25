@@ -1,6 +1,6 @@
 # Monte Carlo Mismatch & 7-bit Trim Suppression
 
-- **Generated:** 2026-12-23 18:06:23 UTC
+- **Generated:** 2026-12-25 10:54:24 UTC
 - **Engine:** Python macromodel
 
 ## Metrics

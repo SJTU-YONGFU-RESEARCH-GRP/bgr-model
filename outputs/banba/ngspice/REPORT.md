@@ -1,7 +1,7 @@
 # bgr-model — ngspice (native behavioral SPICE)
 
 - **Engine:** `ngspice`
-- **Generated:** 2026-12-23 18:09:05 UTC
+- **Generated:** 2026-12-25 10:57:56 UTC
 - **Output directory:** `ngspice/`
 
 ## Bench reports

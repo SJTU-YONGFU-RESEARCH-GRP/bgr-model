@@ -1,7 +1,7 @@
 # bgr-model — Python macromodel
 
 - **Engine:** `python`
-- **Generated:** 2026-12-23 18:06:24 UTC
+- **Generated:** 2026-12-25 10:54:26 UTC
 - **Output directory:** `python/`
 
 ## Bench reports

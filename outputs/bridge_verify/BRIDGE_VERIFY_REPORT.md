@@ -30,7 +30,7 @@
 
 | Bench | Pass | Gate | Key Metrics | Note |
 | --- | --- | --- | --- | --- |
-| `temp` | PASS | max_abs_err_v < 1.0e-6 V (1 uV) | `max_abs_err_v=6.063e-09`, `rms_err_v=1.858e-09`, `vref_at_t0_diff_v=8.014e-07`, `tc_box_bgr_ppm_per_k=14.69` | Order-6 Tsividis polynomial bridge |
+| `temp` | PASS | max_abs_err_v < 1.0e-6 V (1 uV) | `max_abs_err_v=6.063e-09`, `rms_err_v=1.858e-09`, `vref_at_t0_diff_v=1.136e-11`, `tc_box_bgr_ppm_per_k=14.69` | Order-6 Tsividis polynomial bridge |
 | `line` | PASS | max_abs_err_v < 1.0e-6 V & line_reg_rel_err < 1e-4 | `max_abs_err_v=4.441e-16`, `rms_err_v=2.982e-16`, `line_reg_bgr_v_per_v=0.001`, `line_reg_vref_v_per_v=0.001` |  |
 | `load` | PASS | max_abs_err_v < 1.0e-6 V & load_reg_rel_err < 1e-6 | `max_abs_err_v=0`, `rms_err_v=0`, `load_reg_bgr_v_per_a=10`, `load_reg_vref_v_per_a=10` |  |
 | `dropout` | PASS | nominal < 0.1 mV; above-headroom knee <= 2*sigma*ln(2) (smooth vs hard clamp) | `max_abs_err_full_v=0.01246`, `rms_err_full_v=0.001249`, `max_abs_err_above_headroom_v=0.01246`, `max_abs_err_nominal_region_v=5.099e-06` | Expected architectural delta: bgr-model uses C-infinity smooth dropout (sigma=20 mV, knee delta ~sigma*ln2=13.86 mV, softplus >= 0 V floor) whereas vref-model uses piecewise hard clamp min(V_dc, VDD - V_headroom) without a 0 V floor below V_headroom. |
@@ -44,7 +44,7 @@
 
 | Bench | Pass | Gate | Key Metrics | Note |
 | --- | --- | --- | --- | --- |
-| `temp` | PASS | max_abs_err_v < 1.0e-6 V (1 uV) | `max_abs_err_v=4.851e-09`, `rms_err_v=1.487e-09`, `vref_at_t0_diff_v=6.595e-07`, `tc_box_bgr_ppm_per_k=25.27` | Order-6 Tsividis polynomial bridge |
+| `temp` | PASS | max_abs_err_v < 1.0e-6 V (1 uV) | `max_abs_err_v=4.851e-09`, `rms_err_v=1.487e-09`, `vref_at_t0_diff_v=9.088e-12`, `tc_box_bgr_ppm_per_k=25.27` | Order-6 Tsividis polynomial bridge |
 | `line` | PASS | max_abs_err_v < 1.0e-6 V & line_reg_rel_err < 1e-4 | `max_abs_err_v=1.225e-12`, `rms_err_v=2.396e-13`, `line_reg_bgr_v_per_v=0.001778`, `line_reg_vref_v_per_v=0.001778` |  |
 | `load` | PASS | max_abs_err_v < 1.0e-6 V & load_reg_rel_err < 1e-6 | `max_abs_err_v=0`, `rms_err_v=0`, `load_reg_bgr_v_per_a=20`, `load_reg_vref_v_per_a=20` |  |
 | `dropout` | PASS | nominal < 0.1 mV; above-headroom knee <= 2*sigma*ln(2) (smooth vs hard clamp) | `max_abs_err_full_v=0.15`, `rms_err_full_v=0.02824`, `max_abs_err_above_headroom_v=0.01381`, `max_abs_err_nominal_region_v=5.633e-06` | Expected architectural delta: bgr-model uses C-infinity smooth dropout (sigma=20 mV, knee delta ~sigma*ln2=13.86 mV, softplus >= 0 V floor) whereas vref-model uses piecewise hard clamp min(V_dc, VDD - V_headroom) without a 0 V floor below V_headroom. |
@@ -58,7 +58,7 @@
 
 | Bench | Pass | Gate | Key Metrics | Note |
 | --- | --- | --- | --- | --- |
-| `temp` | PASS | max_abs_err_v < 1.0e-6 V (1 uV) | `max_abs_err_v=5.335e-09`, `rms_err_v=1.635e-09`, `vref_at_t0_diff_v=7.253e-07`, `tc_box_bgr_ppm_per_k=13.62` | Order-6 Tsividis polynomial bridge |
+| `temp` | PASS | max_abs_err_v < 1.0e-6 V (1 uV) | `max_abs_err_v=5.335e-09`, `rms_err_v=1.635e-09`, `vref_at_t0_diff_v=9.995e-12`, `tc_box_bgr_ppm_per_k=13.62` | Order-6 Tsividis polynomial bridge |
 | `line` | PASS | max_abs_err_v < 1.0e-6 V & line_reg_rel_err < 1e-4 | `max_abs_err_v=4.441e-16`, `rms_err_v=2.998e-16`, `line_reg_bgr_v_per_v=0.0007943`, `line_reg_vref_v_per_v=0.0007943` |  |
 | `load` | PASS | max_abs_err_v < 1.0e-6 V & load_reg_rel_err < 1e-6 | `max_abs_err_v=0`, `rms_err_v=0`, `load_reg_bgr_v_per_a=8`, `load_reg_vref_v_per_a=8` |  |
 | `dropout` | PASS | nominal < 0.1 mV; above-headroom knee <= 2*sigma*ln(2) (smooth vs hard clamp) | `max_abs_err_full_v=0.01386`, `rms_err_full_v=0.001609`, `max_abs_err_above_headroom_v=0.01223`, `max_abs_err_nominal_region_v=5.217e-06` | Expected architectural delta: bgr-model uses C-infinity smooth dropout (sigma=20 mV, knee delta ~sigma*ln2=13.86 mV, softplus >= 0 V floor) whereas vref-model uses piecewise hard clamp min(V_dc, VDD - V_headroom) without a 0 V floor below V_headroom. |

@@ -1,4 +1,4 @@
-"""Comprehensive P1 physics tests: curvature comp, R_TC2, finite beta, IBIAS, PVT, and 3-engine <= 0.1% parity."""
+"""P1 physics tests: curvature comp, R_TC2, finite beta, IBIAS, PVT, and <= 0.1% 3-engine parity."""
 
 from __future__ import annotations
 
@@ -164,7 +164,7 @@ def test_resistor_tc2_quadratic_scaling() -> None:
 
 
 def test_finite_beta_and_base_current_error_physics() -> None:
-    """Finite beta(T) scales M_eff by alpha_f(T), adds V_ib_err(T), and keeps exact zero-TC solve."""
+    """Finite beta(T) scales M_eff by alpha_f(T), adds V_ib_err(T), keeps exact zero-TC solve."""
     base = replace(kuijk_1v25_preset(), vos_v=0.0)
     m0 = base.effective_r2_over_r1
     t0 = base.t0_k
@@ -198,7 +198,7 @@ def test_finite_beta_and_base_current_error_physics() -> None:
 
 
 def test_ibias_ptat_ctat_blend_and_gating() -> None:
-    """Physical IPTAT/ICTAT/IBIAS currents follow T, VBE(T), resistor TCs, and EN/POR/rail gating."""
+    """IPTAT/ICTAT/IBIAS currents follow T, VBE(T), resistor TCs, and EN/POR/rail gating."""
     base = curvature_compensated_preset()
     t0 = base.t0_k
     t_cold = -40.0 + 273.15
@@ -306,7 +306,7 @@ def test_three_engine_parity_p1_physics_le_0p1_pct(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("ptat_frac", [1.0, 0.6, 0.0])
 def test_three_engine_parity_ibias_6pin_le_0p1_pct(tmp_path: Path, ptat_frac: float) -> None:
-    """6-pin configurable_bgr_ibias matches Python and ngspice within <= 0.1% for PTAT/blend/CTAT."""
+    """6-pin configurable_bgr_ibias matches Python/ngspice within <= 0.1% for PTAT/blend/CTAT."""
     if shutil.which("ngspice") is None:
         pytest.skip("ngspice not installed")
     if not _SPECTRE_AVAILABLE:

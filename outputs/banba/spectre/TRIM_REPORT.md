@@ -1,6 +1,6 @@
 # 7-bit R3out Digital Trim Characterization
 
-- **Generated:** 2026-12-23 18:10:20 UTC
+- **Generated:** 2026-12-25 10:59:31 UTC
 - **Engine:** Cadence Spectre (Verilog-A)
 
 ## Metrics

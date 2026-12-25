@@ -1,6 +1,6 @@
 # AC Power-Supply Rejection Ratio
 
-- **Generated:** 2026-12-23 18:13:44 UTC
+- **Generated:** 2026-12-25 10:51:25 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

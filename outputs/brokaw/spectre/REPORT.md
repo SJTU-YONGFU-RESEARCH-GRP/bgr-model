@@ -1,7 +1,7 @@
 # bgr-model — Cadence Spectre (Verilog-A)
 
 - **Engine:** `spectre`
-- **Generated:** 2026-12-23 18:13:17 UTC
+- **Generated:** 2026-12-25 11:03:29 UTC
 - **Output directory:** `spectre/`
 
 ## Bench reports

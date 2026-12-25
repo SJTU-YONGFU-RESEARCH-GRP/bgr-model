@@ -1,6 +1,6 @@
 # Monte Carlo Mismatch & 7-bit Trim Suppression
 
-- **Generated:** 2026-12-23 18:13:16 UTC
+- **Generated:** 2026-12-25 11:03:28 UTC
 - **Engine:** Cadence Spectre (Verilog-A)
 
 ## Metrics

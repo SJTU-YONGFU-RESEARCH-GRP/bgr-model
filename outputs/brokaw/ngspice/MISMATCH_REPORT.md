@@ -1,6 +1,6 @@
 # Monte Carlo Mismatch & 7-bit Trim Suppression
 
-- **Generated:** 2026-12-23 18:11:31 UTC
+- **Generated:** 2026-12-25 11:01:07 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

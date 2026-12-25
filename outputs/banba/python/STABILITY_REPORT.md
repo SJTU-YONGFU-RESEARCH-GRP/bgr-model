@@ -1,6 +1,6 @@
 # Feedback Loop Stability (Gain / UGF / PM / GM)
 
-- **Generated:** 2026-12-23 18:08:46 UTC
+- **Generated:** 2026-12-25 10:57:27 UTC
 - **Engine:** Python macromodel
 
 ## Metrics

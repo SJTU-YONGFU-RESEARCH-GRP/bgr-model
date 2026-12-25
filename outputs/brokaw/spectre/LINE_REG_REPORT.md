@@ -1,6 +1,6 @@
 # DC Line Regulation
 
-- **Generated:** 2026-12-23 18:11:52 UTC
+- **Generated:** 2026-12-25 11:01:33 UTC
 - **Engine:** Cadence Spectre (Verilog-A)
 
 ## Metrics

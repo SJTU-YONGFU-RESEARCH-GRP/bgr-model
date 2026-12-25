@@ -1,6 +1,6 @@
 # Feedback Loop Stability (Gain / UGF / PM / GM)
 
-- **Generated:** 2026-12-23 18:09:02 UTC
+- **Generated:** 2026-12-25 10:57:52 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

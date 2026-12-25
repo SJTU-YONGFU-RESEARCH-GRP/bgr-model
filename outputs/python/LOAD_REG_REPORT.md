@@ -1,6 +1,6 @@
 # DC Load Regulation
 
-- **Generated:** 2026-12-23 18:13:26 UTC
+- **Generated:** 2026-12-25 10:50:59 UTC
 - **Engine:** Python macromodel
 
 ## Metrics

@@ -1,6 +1,6 @@
 # Output Noise Spectrum
 
-- **Generated:** 2026-12-23 18:13:46 UTC
+- **Generated:** 2026-12-25 10:51:27 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

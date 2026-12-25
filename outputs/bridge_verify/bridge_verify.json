@@ -22,7 +22,7 @@
           "metrics": {
             "max_abs_err_v": 6.062610635737542e-09,
             "rms_err_v": 1.8579358187549392e-09,
-            "vref_at_t0_diff_v": 8.0142695013663e-07,
+            "vref_at_t0_diff_v": 1.1358247675730127e-11,
             "tc_box_bgr_ppm_per_k": 14.689370562208364,
             "tc_box_vref_ppm_per_k": 14.689395981192629,
             "tc_box_diff_ppm_per_k": 2.541898426500211e-05
@@ -101,8 +101,8 @@
             "v_final_vref_v": 1.2499185620595288,
             "v_final_diff_v": 2.7910457131241628e-05,
             "t_settle_bgr_s": 0.000345388198759714,
-            "t_settle_vref_s": 0.0003435,
-            "t_settle_rel_err": 0.005466888464905598,
+            "t_settle_vref_s": 0.0003431705206385089,
+            "t_settle_rel_err": 0.006420827721296759,
             "por_release_offset_s": 2e-05
           },
           "note": "bgr-model holds output until por_release_s=20 us and measures t_settle relative to DC target after release; vref-model enables at t=0 and measures t_settle to v_final."
@@ -153,7 +153,7 @@
           "metrics": {
             "max_abs_err_v": 4.8507964311994556e-09,
             "rms_err_v": 1.48656569008022e-09,
-            "vref_at_t0_diff_v": 6.594798388492862e-07,
+            "vref_at_t0_diff_v": 9.088285679581531e-12,
             "tc_box_bgr_ppm_per_k": 25.266629967323883,
             "tc_box_vref_ppm_per_k": 25.2666723536063,
             "tc_box_diff_ppm_per_k": 4.238628241637343e-05
@@ -232,8 +232,8 @@
             "v_final_vref_v": 0.5999691667381156,
             "v_final_diff_v": 1.339720379922582e-05,
             "t_settle_bgr_s": 0.00034538819875971146,
-            "t_settle_vref_s": 0.0003435,
-            "t_settle_rel_err": 0.005466888464898261,
+            "t_settle_vref_s": 0.0003431705206385099,
+            "t_settle_rel_err": 0.006420827721286447,
             "por_release_offset_s": 2e-05
           },
           "note": "bgr-model holds output until por_release_s=20 us and measures t_settle relative to DC target after release; vref-model enables at t=0 and measures t_settle to v_final."
@@ -284,7 +284,7 @@
           "metrics": {
             "max_abs_err_v": 5.335096808778417e-09,
             "rms_err_v": 1.6349834108492438e-09,
-            "vref_at_t0_diff_v": 7.253219251879273e-07,
+            "vref_at_t0_diff_v": 9.99511584609536e-12,
             "tc_box_bgr_ppm_per_k": 13.624782983619024,
             "tc_box_vref_ppm_per_k": 13.624805843234608,
             "tc_box_diff_ppm_per_k": 2.2859615583570303e-05
@@ -363,8 +363,8 @@
             "v_final_vref_v": 1.2230664707695516,
             "v_final_diff_v": 1.0229590512444986e-05,
             "t_settle_bgr_s": 0.00031084957269538805,
-            "t_settle_vref_s": 0.0003105,
-            "t_settle_rel_err": 0.0011245719025986822,
+            "t_settle_vref_s": 0.0003101827296329226,
+            "t_settle_rel_err": 0.002145227534602144,
             "por_release_offset_s": 2e-05
           },
           "note": "bgr-model holds output until por_release_s=20 us and measures t_settle relative to DC target after release; vref-model enables at t=0 and measures t_settle to v_final."

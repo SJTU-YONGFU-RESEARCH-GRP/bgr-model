@@ -132,9 +132,9 @@
           },
           "noise": {
             "en_1hz_v_per_sqrt_hz": 3.551056180770898e-07,
-            "en_white_v_per_sqrt_hz": 6.000010208084671e-08,
-            "flicker_corner_hz": 34.12757097772898,
-            "integrated_noise_v": 0.00018974189931988348
+            "en_white_v_per_sqrt_hz": 6.000010208084648e-08,
+            "flicker_corner_hz": 34.127570977729256,
+            "integrated_noise_v": 0.00018974189931988278
           }
         }
       },
@@ -286,7 +286,7 @@
           "values": {
             "python": 6.000010208324648e-08,
             "ngspice": 6.000009165104e-08,
-            "spectre": 6.000010208084671e-08
+            "spectre": 6.000010208084648e-08
           },
           "max_rel_err": 1.738698122735144e-07,
           "passed": true
@@ -297,7 +297,7 @@
           "values": {
             "python": 0.00018974189932747244,
             "ngspice": 0.00018974186633880687,
-            "spectre": 0.00018974189931988348
+            "spectre": 0.00018974189931988278
           },
           "max_rel_err": 1.738607322965743e-07,
           "passed": true
@@ -439,9 +439,9 @@
           },
           "noise": {
             "en_1hz_v_per_sqrt_hz": 2.022374841605556e-07,
-            "en_white_v_per_sqrt_hz": 3.00000666664426e-08,
+            "en_white_v_per_sqrt_hz": 3.000006666644259e-08,
             "flicker_corner_hz": 44.591573816156746,
-            "integrated_noise_v": 9.487175309836903e-05
+            "integrated_noise_v": 9.4871753098369e-05
           }
         }
       },
@@ -593,7 +593,7 @@
           "values": {
             "python": 3.0000066666592594e-08,
             "ngspice": 3.00000614515e-08,
-            "spectre": 3.00000666664426e-08
+            "spectre": 3.000006666644259e-08
           },
           "max_rel_err": 1.7383603348248144e-07,
           "passed": true
@@ -604,7 +604,7 @@
           "values": {
             "python": 9.487175309884337e-05,
             "ngspice": 9.487173660783833e-05,
-            "spectre": 9.487175309836903e-05
+            "spectre": 9.4871753098369e-05
           },
           "max_rel_err": 1.7382418371988172e-07,
           "passed": true
@@ -749,9 +749,9 @@
           },
           "noise": {
             "en_1hz_v_per_sqrt_hz": 2.524381112209758e-07,
-            "en_white_v_per_sqrt_hz": 3.500008928472555e-08,
-            "flicker_corner_hz": 51.070577319698735,
-            "integrated_noise_v": 0.00011068430367812953
+            "en_white_v_per_sqrt_hz": 3.50000892847254e-08,
+            "flicker_corner_hz": 51.07057731969918,
+            "integrated_noise_v": 0.00011068430367812906
           }
         }
       },
@@ -895,7 +895,7 @@
           "values": {
             "python": 3.5000089285600406e-08,
             "ngspice": 3.500008320065e-08,
-            "spectre": 3.500008928472555e-08
+            "spectre": 3.50000892847254e-08
           },
           "max_rel_err": 1.7385528235692172e-07,
           "passed": true
@@ -906,7 +906,7 @@
           "values": {
             "python": 0.00011068430368089616,
             "ngspice": 0.00011068428443933327,
-            "spectre": 0.00011068430367812953
+            "spectre": 0.00011068430367812906
           },
           "max_rel_err": 1.738418389263312e-07,
           "passed": true

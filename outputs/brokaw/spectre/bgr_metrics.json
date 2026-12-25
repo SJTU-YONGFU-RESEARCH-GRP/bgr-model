@@ -34,9 +34,9 @@
   },
   "noise": {
     "en_1hz_v_per_sqrt_hz": 1.813394606793399e-07,
-    "en_white_v_per_sqrt_hz": 2.200007363606442e-08,
-    "flicker_corner_hz": 67.11558609002923,
-    "integrated_noise_v": 6.957389143293164e-05,
+    "en_white_v_per_sqrt_hz": 2.20000736360644e-08,
+    "flicker_corner_hz": 67.11558609002964,
+    "integrated_noise_v": 6.957389143293156e-05,
     "source": "spectre"
   },
   "startup": {

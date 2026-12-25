@@ -1,6 +1,6 @@
 # Temperature Coefficient (Tsividis Curvature)
 
-- **Generated:** 2026-12-23 18:08:49 UTC
+- **Generated:** 2026-12-25 10:57:32 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

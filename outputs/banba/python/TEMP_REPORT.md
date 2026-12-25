@@ -1,6 +1,6 @@
 # Temperature Coefficient (Tsividis Curvature)
 
-- **Generated:** 2026-12-23 18:08:32 UTC
+- **Generated:** 2026-12-25 10:57:08 UTC
 - **Engine:** Python macromodel
 
 ## Metrics

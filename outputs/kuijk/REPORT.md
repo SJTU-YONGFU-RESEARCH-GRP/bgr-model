@@ -1,6 +1,6 @@
 # bgr-model — simulation report
 
-- **Generated:** 2026-12-23 18:08:24 UTC
+- **Generated:** 2026-12-25 10:56:59 UTC
 - **Output root:** `outputs/kuijk`
 - **Reference engine:** `python`
 

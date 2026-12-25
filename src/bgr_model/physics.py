@@ -62,7 +62,9 @@ def zero_tc_ratio(cfg: BgrConfig, *, n_area_ratio: float | None = None) -> float
     )
 
 
-def _checked_resistor_factor(t_k: float, t0_k: float, tc1_ppm: float, tc2_ppm: float, name: str) -> float:
+def _checked_resistor_factor(
+    t_k: float, t0_k: float, tc1_ppm: float, tc2_ppm: float, name: str
+) -> float:
     if not math.isfinite(t_k) or t_k <= 0.0:
         raise ValueError("temperature t_k must be finite and positive")
     dt = t_k - t0_k
@@ -96,7 +98,7 @@ def r3_factor_at_t(t_k: float, cfg: BgrConfig) -> float:
 
 
 def beta_at_t(t_k: float, cfg: BgrConfig) -> float:
-    """Parasitic BJT current gain :math:`\\beta(T) = \\beta_0 (T/T_0)^{X_{TB}}` (``inf`` if disabled)."""
+    """Parasitic BJT gain :math:`\\beta(T) = \\beta_0 (T/T_0)^{X_{TB}}` (``inf`` if off)."""
     if not math.isfinite(t_k) or t_k <= 0.0:
         raise ValueError("temperature t_k must be finite and positive")
     if cfg.beta_0 <= 0.0:
@@ -105,7 +107,7 @@ def beta_at_t(t_k: float, cfg: BgrConfig) -> float:
 
 
 def alpha_f_at_t(t_k: float, cfg: BgrConfig) -> float:
-    """Parasitic BJT forward current transfer ratio :math:`\\alpha_F(T) = \\beta(T)/(\\beta(T)+1)`."""
+    """Parasitic BJT forward transfer ratio :math:`\\alpha_F(T) = \\beta(T)/(\\beta(T)+1)`."""
     beta = beta_at_t(t_k, cfg)
     if math.isinf(beta):
         return 1.0
@@ -113,7 +115,7 @@ def alpha_f_at_t(t_k: float, cfg: BgrConfig) -> float:
 
 
 def v_ib_err_at_t(t_k: float, cfg: BgrConfig) -> float:
-    """Base-current induced voltage drop :math:`V_{ib,err}(T) = (I_{branch}/\\beta(T)) R_{base,err}`."""
+    """Base-current voltage drop :math:`V_{ib,err}(T) = (I_{branch}/\\beta(T)) R_{base,err}`."""
     if cfg.beta_0 <= 0.0 or cfg.r_base_err_ohm == 0.0:
         return 0.0
     return (cfg.i_branch_a / beta_at_t(t_k, cfg)) * cfg.r_base_err_ohm
@@ -143,7 +145,7 @@ def ratio_at_t(t_k: float, cfg: BgrConfig, *, m0: float | None = None) -> float:
 
 
 def ptat_gain_at_t(t_k: float, cfg: BgrConfig, *, m0: float | None = None) -> float:
-    """Effective PTAT gain :math:`M_{\\text{eff}}(T) = K_{\\text{ptat}} (R_2/R_1)(T) \\alpha_F(T)`."""
+    """Effective PTAT gain :math:`M_{\\text{eff}}(T) = K_{\\text{ptat}}(R_2/R_1)(T)\\alpha_F(T)`."""
     return cfg.ptat_gain_mult * ratio_at_t(t_k, cfg, m0=m0) * alpha_f_at_t(t_k, cfg)
 
 
@@ -181,7 +183,7 @@ def i_ptat_at_t(t_k: float, cfg: BgrConfig) -> float:
 
 
 def i_ctat_at_t(t_k: float, cfg: BgrConfig) -> float:
-    """Physical CTAT branch current :math:`I_{CTAT}(T) = I_{branch} (V_{BE}(T)/V_{BE0}) / r_2(T)` (A)."""
+    """CTAT branch current :math:`I_{CTAT}(T) = I_{branch} (V_{BE}(T)/V_{BE0}) / r_2(T)` (A)."""
     if not math.isfinite(t_k) or t_k <= 0.0:
         raise ValueError("temperature t_k must be finite and positive")
     return cfg.i_branch_a * (vbe_of_t(t_k, cfg) / cfg.vbe0_v) / r2_factor_at_t(t_k, cfg)

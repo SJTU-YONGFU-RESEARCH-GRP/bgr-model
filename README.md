@@ -2,7 +2,7 @@
 
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-green?logo=creativecommons&logoColor=white)](https://creativecommons.org/licenses/by/4.0/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776ab?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue?logo=semver&logoColor=white)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue?logo=semver&logoColor=white)](CHANGELOG.md)
 [![Verilog-A](https://img.shields.io/badge/HDL-Verilog--A-00599C)](#veriloga-macromodel-configurable_bgrva)
 [![Simulators](https://img.shields.io/badge/simulators-Python%20%7C%20ngspice%20%7C%20Spectre-blueviolet)](#multi-engine-workflow)
 [![Benches](https://img.shields.io/badge/benches-10-orange)](#scripts-and-cli)
@@ -18,8 +18,9 @@ Built to the `datasheet-lab` model template with first-principles silicon bandga
 - **7-bit passive `R3out` trim** (`code = 0..127`, center `64`, optional bowing INL/DNL)
 - **Feedback loop stability** (`configurable_bgr_loop`, negative-feedback return ratio $T = -V_{\text{ret}}/V_{\text{inj}}$, unwrapped phase, UGF/PM/GM)
 - **Monte Carlo mismatch & PVT envelope** (BJT area + op-amp $V_{OS}$ + resistor ratio, pre/post 7-bit trim $\sigma$ + post-trim full-temp TC, TT/FF/SS/FS/SF corner × VDD × T envelope via `scripts/run_pvt.py`)
-- **Silicon literature benchmarks & bidirectional `bridge_vref` verification**: JSSC 1974 (Brokaw), 1999 (Banba), and 2001 (Malcovati, `7.96 ppm/K` with P1 curvature comp) at `0.0000%` 3-engine parity, plus live 7-bench + Spectre `.va` parity against `datasheet-lab` `voltage-reference-model` (`< 7 nV` temp residual)
-- **5-pin `configurable_bgr.va`** (`vref`, `vdd`, `vss`, `en`, `por`) + **6-pin `configurable_bgr_ibias`** with grounded `n_noi` white+flicker noise, strictly biproper AC-only PSRR, `analysis("tran")`-gated POR startup & deadlock escape, and $C^\infty$ smooth dropout.
+- **Silicon literature benchmarks & bidirectional `bridge_vref` verification**: JSSC 1974 (Brokaw), 1999 (Banba), and 2001 (Malcovati, `7.96 ppm/K` with P1 curvature comp) at `0.0000%` 3-engine parity, plus live 7-bench + Spectre `.va` parity against `datasheet-lab` `voltage-reference-model` (`<= 6.06 nV` temp residual)
+- **Two-path device-level physical noise (`mode="physical"`)**: decomposes loop-filtered ($f_{bw,\text{loop}}$) and direct output paths across op-amp white+1/f, $R_1/R_2/R_{3,\text{out}}$ thermal, BJT $r_e$/$R_B$/finite-$\beta$ shot, and mirror white+1/f (`NOISE_TOPO_MODE` 0/1/2) with `<= 0.1%` 3-engine parity and per-source `PhysicalNoiseBreakdown`
+- **5-pin `configurable_bgr.va`** (`vref`, `vdd`, `vss`, `en`, `por`) + **6-pin `configurable_bgr_ibias`** with behavioral or two-path physical noise, strictly biproper AC-only PSRR, `analysis("tran")`-gated POR startup & deadlock escape, and $C^\infty$ smooth dropout.
 
 ## Installation
 
@@ -66,6 +67,7 @@ Run individual benches with `--preset kuijk|banba|brokaw` and `--simulator pytho
 .venv/bin/python scripts/run_trim.py --preset banba --simulator ngspice --output-dir outputs/ngspice
 .venv/bin/python scripts/run_stability.py --preset kuijk --simulator spectre --output-dir outputs/spectre
 .venv/bin/python scripts/run_mismatch.py --preset banba --simulator python --output-dir outputs/python
+.venv/bin/python scripts/run_noise.py --preset kuijk --noise-mode physical --simulator spectre --output-dir outputs/spectre
 .venv/bin/python -m bgr_model.bridge_vref --preset kuijk --output outputs/vref_kuijk.json
 ```
 
@@ -85,7 +87,8 @@ All **24 tracked scalar metrics** pass **`<= 0.1%`** parity across Python, nativ
 - **Banba (~0.60 V):** 24/24 PASS, max relative error **`0.0014%`** ([outputs/banba/COMPARE_REPORT.md](outputs/banba/COMPARE_REPORT.md))
 - **Brokaw (~1.22 V):** 24/24 PASS, max relative error **`0.0016%`** ([outputs/brokaw/COMPARE_REPORT.md](outputs/brokaw/COMPARE_REPORT.md))
 - **JSSC Silicon Benchmarks (Banba'99 / Brokaw'74 / Malcovati'01):** 3/3 PASS, `0.0000%` 3-engine parity ([outputs/benchmarks/BENCHMARK_REPORT.md](outputs/benchmarks/BENCHMARK_REPORT.md))
-- **Bidirectional `bridge_vref` ↔ `voltage-reference-model`:** 3/3 presets PASS, `<= 6.28 nV` temp residual ([outputs/bridge_verify/BRIDGE_VERIFY_REPORT.md](outputs/bridge_verify/BRIDGE_VERIFY_REPORT.md))
+- **Bidirectional `bridge_vref` ↔ `voltage-reference-model`:** 3/3 presets PASS, `<= 6.06 nV` temp residual ([outputs/bridge_verify/BRIDGE_VERIFY_REPORT.md](outputs/bridge_verify/BRIDGE_VERIFY_REPORT.md))
+- **Two-path Physical Noise (`mode="physical"`):** 4 presets + mirror-Q3 + 125 °C + sub-1 Hz pole + narrow-BW verified `<= 0.1%` across Python, ngspice, and Cadence Spectre Verilog-A (`100/100` pytest passing)
 
 | Metric | Python | ngspice | Spectre | Max Rel Err | Pass |
 | --- | --- | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Smooth Dropout Characterization
 
-- **Generated:** 2026-12-23 18:08:52 UTC
+- **Generated:** 2026-12-25 10:57:39 UTC
 - **Engine:** ngspice (native behavioral SPICE)
 
 ## Metrics

@@ -313,7 +313,11 @@ def verify_preset_bridge(
     v_tc_span = float(np.max(v_temp["vout_v"]) - np.min(v_temp["vout_v"]))
     v_tc_mean = float(np.mean(v_temp["vout_v"]))
     t_span = float(v_temp["temp_c"][-1] - v_temp["temp_c"][0])
-    v_tc_box = (1.0e6 * v_tc_span / (v_tc_mean * t_span)) if (v_tc_mean > 0.0 and t_span > 0.0) else 0.0
+    v_tc_box = (
+        (1.0e6 * v_tc_span / (v_tc_mean * t_span))
+        if (v_tc_mean > 0.0 and t_span > 0.0)
+        else 0.0
+    )
     py_benches["temp"] = BenchParitySummary(
         bench="temp",
         passed=max_t < 1.0e-6,
@@ -397,7 +401,11 @@ def verify_preset_bridge(
     rms_do_full = float(np.sqrt(np.mean(diff_do**2)))
 
     above_hr_mask = b_do["vdd_v"] >= (cfg.v_headroom_v + 0.05)
-    max_do_knee = float(np.max(np.abs(diff_do[above_hr_mask]))) if np.any(above_hr_mask) else max_do_full
+    max_do_knee = (
+        float(np.max(np.abs(diff_do[above_hr_mask])))
+        if np.any(above_hr_mask)
+        else max_do_full
+    )
     nom_mask = b_do["vdd_v"] >= (float(b_do["vdd_dropout_v"]) + 0.15)
     max_do_nom = float(np.max(np.abs(diff_do[nom_mask]))) if np.any(nom_mask) else 0.0
     sub_hr_diff = max(0.0, cfg.v_headroom_v - float(b_do["vdd_v"][0]))
@@ -422,7 +430,8 @@ def verify_preset_bridge(
         gate="nominal < 0.1 mV; above-headroom knee <= 2*sigma*ln(2) (smooth vs hard clamp)",
         note=(
             "Expected architectural delta: bgr-model uses C-infinity smooth dropout "
-            f"(sigma={cfg.v_dropout_smooth_v*1e3:.0f} mV, knee delta ~sigma*ln2={theoretical_knee_diff*1e3:.2f} mV, "
+            f"(sigma={cfg.v_dropout_smooth_v*1e3:.0f} mV, "
+            f"knee delta ~sigma*ln2={theoretical_knee_diff*1e3:.2f} mV, "
             "softplus >= 0 V floor) whereas vref-model uses piecewise hard clamp "
             "min(V_dc, VDD - V_headroom) without a 0 V floor below V_headroom."
         ),
@@ -630,9 +639,21 @@ def plot_bridge_overlays(
         ("temp", "Temperature (°C)", "Vref (V)", "Temperature Sweep Bridge Overlay", "linear"),
         ("line", "VDD (V)", "Vref (V)", "Line Regulation Bridge Overlay", "linear"),
         ("load", "Iload (mA)", "Vref (V)", "Load Regulation Bridge Overlay", "linear"),
-        ("dropout", "VDD (V)", "Vref (V)", "Dropout Bridge Overlay (Smooth vs Hard Clamp)", "linear"),
+        (
+            "dropout",
+            "VDD (V)",
+            "Vref (V)",
+            "Dropout Bridge Overlay (Smooth vs Hard Clamp)",
+            "linear",
+        ),
         ("psrr", "Frequency (Hz)", "PSRR (dB)", "PSRR Bridge Overlay", "semilogx"),
-        ("noise", "Frequency (Hz)", "Noise Density (nV/√Hz)", "Noise Spectrum Bridge Overlay", "loglog"),
+        (
+            "noise",
+            "Frequency (Hz)",
+            "Noise Density (nV/√Hz)",
+            "Noise Spectrum Bridge Overlay",
+            "loglog",
+        ),
         ("startup", "Time (µs)", "Vref (V)", "Startup Transient Bridge Overlay", "linear"),
     )
 
@@ -790,7 +811,10 @@ def format_bridge_verify_report(
     lines: list[str] = [
         "# Bidirectional `bridge_vref` ↔ `voltage-reference-model` Verification Report",
         "",
-        f"- **Overall Verdict:** **{'PASS' if overall else 'FAIL'}** (Python: {'PASS' if overall else 'FAIL'}, Spectre: {sp_note})",
+        (
+            f"- **Overall Verdict:** **{'PASS' if overall else 'FAIL'}** "
+            f"(Python: {'PASS' if overall else 'FAIL'}, Spectre: {sp_note})"
+        ),
         f"- **Presets Verified:** {', '.join(r.preset for r in results)}",
         f"- **Polynomial Order:** TC1..TC{results[0].poly_order if results else 6}",
         "",
@@ -798,19 +822,28 @@ def format_bridge_verify_report(
         "",
         "- `bgr-model` models supply dropout with a $C^\\infty$ smooth limiter "
         "(`smooth_dropout`, $\\sigma = 20\\text{ mV}$) and a non-negative softplus ceiling "
-        "($V_{\\text{ceil}} \\ge 0\\text{ V}$). At the exact knee $V_{DD} = V_{\\text{ref}} + V_{\\text{headroom}}$, "
-        "this yields an analytical smooth-vs-hard-clamp offset of $\\sigma \\ln 2 \\approx 13.86\\text{ mV}$.",
+        "($V_{\\text{ceil}} \\ge 0\\text{ V}$). At the exact knee "
+        "$V_{DD} = V_{\\text{ref}} + V_{\\text{headroom}}$, "
+        "this yields an analytical smooth-vs-hard-clamp offset of "
+        "$\\sigma \\ln 2 \\approx 13.86\\text{ mV}$.",
         "- `vref-model` models dropout with a piecewise hard clamp "
         "`if Vdd < VDD_MIN_V: min(V_dc, Vdd - V_HEADROOM_V)` without a 0 V rail floor. "
-        "For presets where `vdd_dropout_start_v < V_headroom` (e.g. `banba`, $0.40\\text{ V} < 0.55\\text{ V}$), "
-        "`vref-model` clamps linearly to $0.40 - 0.55 = -0.15\\text{ V}$ while `bgr-model` stays non-negative.",
-        "- Across all other 6 benches (`temp`, `line`, `load`, `psrr`, `noise`, and POR-aligned `startup`), "
-        "`bgr-model` and `vref-model` agree to sub-microvolt / sub-millidecibel precision, including live "
+        "For presets where `vdd_dropout_start_v < V_headroom` "
+        "(e.g. `banba`, $0.40\\text{ V} < 0.55\\text{ V}$), "
+        "`vref-model` clamps linearly to $0.40 - 0.55 = -0.15\\text{ V}$ "
+        "while `bgr-model` stays non-negative.",
+        "- Across all other 6 benches (`temp`, `line`, `load`, `psrr`, `noise`, "
+        "and POR-aligned `startup`), `bgr-model` and `vref-model` agree to "
+        "sub-microvolt / sub-millidecibel precision, including live "
         "Cadence Spectre Verilog-A (`configurable_bgr.va` vs `configurable_vref.va`).",
         "",
         "## Python 7-Bench Summary",
         "",
-        "| Preset | Temp Max Err | Line Max Err | Load Max Err | Dropout Knee Err (Above HR) | Dropout Full Err | PSRR Max Err | Noise Max Rel Err | Startup Aligned Err | Pass |",
+        (
+            "| Preset | Temp Max Err | Line Max Err | Load Max Err | "
+            "Dropout Knee Err (Above HR) | Dropout Full Err | PSRR Max Err | "
+            "Noise Max Rel Err | Startup Aligned Err | Pass |"
+        ),
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for res in results:
@@ -832,9 +865,13 @@ def format_bridge_verify_report(
         lines.extend(
             [
                 "",
-                "## Cadence Spectre Verilog-A Parity (`configurable_bgr.va` vs `configurable_vref.va`)",
+                "## Cadence Spectre Verilog-A Parity "
+                "(`configurable_bgr.va` vs `configurable_vref.va`)",
                 "",
-                "| Preset | Spectre Temp Max Err | Spectre Temp RMS Err | Spectre PSRR Max Err | Spectre PSRR RMS Err | Pass |",
+                (
+                    "| Preset | Spectre Temp Max Err | Spectre Temp RMS Err | "
+                    "Spectre PSRR Max Err | Spectre PSRR RMS Err | Pass |"
+                ),
                 "| --- | --- | --- | --- | --- | --- |",
             ]
         )
@@ -865,7 +902,8 @@ def format_bridge_verify_report(
         for b in (*res.python_benches.values(), *res.spectre_benches.values()):
             metric_str = ", ".join(f"`{k}={v:.4g}`" for k, v in list(b.metrics.items())[:4])
             lines.append(
-                f"| `{b.bench}` | {'PASS' if b.passed else 'FAIL'} | {b.gate} | {metric_str} | {b.note} |"
+                f"| `{b.bench}` | {'PASS' if b.passed else 'FAIL'} | {b.gate} | "
+                f"{metric_str} | {b.note} |"
             )
 
     if plot_paths:

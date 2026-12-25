@@ -1,6 +1,6 @@
 # AC Power-Supply Rejection Ratio
 
-- **Generated:** 2026-12-23 18:08:38 UTC
+- **Generated:** 2026-12-25 10:57:17 UTC
 - **Engine:** Python macromodel
 
 ## Metrics

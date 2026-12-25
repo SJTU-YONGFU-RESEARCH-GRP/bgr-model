@@ -1,6 +1,6 @@
 # POR-Gated Startup Transient
 
-- **Generated:** 2026-12-23 18:10:10 UTC
+- **Generated:** 2026-12-25 10:59:20 UTC
 - **Engine:** Cadence Spectre (Verilog-A)
 
 ## Metrics
